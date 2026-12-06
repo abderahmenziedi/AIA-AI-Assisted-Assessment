@@ -1,0 +1,71 @@
+# ==============================================================================
+# Caddy configuration for the AIA API on the Azure VM.
+#
+# The site address is the public IP expressed through nip.io, a wildcard DNS
+# service that resolves <ip>.nip.io to <ip>. That gives a real, publicly
+# resolvable hostname without owning a domain, which is what Let's Encrypt
+# requires to issue a certificate. nip.io is on the Public Suffix List, so this
+# hostname gets its own certificate rate-limit budget.
+#
+# To move to a real domain later, replace the site address with the domain, point
+# its A record at the VM's public IP, and change the two URLs on the Vercel
+# project (AIA_API_BASE_URL / AIA_WS_URL). Nothing else changes.
+#
+# Deployed by infrastructure/scripts/azure-deploy.sh, which substitutes
+# __AIA_SITE_ADDRESS__ with the live value.
+# ==============================================================================
+
+{
+	# Contact address for Let's Encrypt expiry notices.
+	email __AIA_ACME_EMAIL__
+
+	# Caddy's own admin API is not needed on a single-purpose host.
+	admin off
+}
+
+__AIA_SITE_ADDRESS__ {
+	encode gzip
+
+	# ---- API ---------------------------------------------------------------
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# ---- WebSocket (live interview signalling) -----------------------------
+	# Caddy upgrades the connection automatically; no extra directives needed.
+	# The STOMP endpoint is exactly /ws (the /ws/** prefix is kept too).
+	@ws path /ws /ws/*
+	handle @ws {
+		reverse_proxy backend:8080
+	}
+
+	# ---- Health / probes ---------------------------------------------------
+	# Handy for the post-deploy check without exposing the rest of actuator.
+	handle /actuator/health {
+		reverse_proxy backend:8080
+	}
+
+	# ---- Anything else -----------------------------------------------------
+	# The SPA is served by Vercel, so this host only fronts the API.
+	handle {
+		respond "AIA API - frontend is served at the Vercel URL." 200
+	}
+
+	# Sensible security headers for an API origin.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}

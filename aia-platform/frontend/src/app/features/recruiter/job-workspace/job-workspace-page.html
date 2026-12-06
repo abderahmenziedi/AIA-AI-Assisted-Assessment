@@ -1,0 +1,63 @@
+<div class="rc-page">
+  @if (store.loading()) {
+    <div class="workspace__skeleton" aria-hidden="true">
+      <span class="rc-skeleton" style="width: 320px; height: 26px"></span>
+      <span class="rc-skeleton" style="width: 180px"></span>
+    </div>
+  } @else if (store.error(); as message) {
+    <div class="rc-panel">
+      <div class="rc-empty" role="alert">
+        <h3>Job unavailable</h3>
+        <p>{{ message }}</p>
+        <a routerLink="/recruiter/jobs" class="rc-btn">Back to jobs</a>
+      </div>
+    </div>
+  } @else if (store.job(); as job) {
+    <a routerLink="/recruiter/jobs" class="workspace__back">← Jobs</a>
+
+    <header class="workspace__header">
+      <div class="workspace__heading">
+        <h1 class="rc-page__title">{{ job.title }}</h1>
+        <span class="workspace__badges">
+          @if (job.archived) {
+            <span class="rc-badge rc-badge--archived">Archived</span>
+          } @else {
+            <span class="rc-badge" [class]="'rc-badge--' + job.status.toLowerCase()">
+              {{ statusLabels[job.status] }}
+            </span>
+          }
+          @if (job.pipelineState === 'ACTIVE') {
+            <span class="rc-badge rc-badge--active-version">Pipeline active</span>
+          }
+        </span>
+      </div>
+      <div class="workspace__actions">
+        @for (target of transitions(); track target) {
+          <button
+            type="button"
+            class="rc-btn"
+            [class.rc-btn--primary]="target === 'OPEN'"
+            [disabled]="store.mutating()"
+            (click)="changeStatus(target)"
+          >
+            {{ transitionLabel(target) }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <nav class="workspace__tabs" aria-label="Job workspace areas">
+      @for (tab of tabs; track tab.path) {
+        <a
+          class="workspace__tab"
+          [routerLink]="tab.path"
+          routerLinkActive="workspace__tab--active"
+        >
+          {{ tab.label }}
+        </a>
+      }
+    </nav>
+
+    <router-outlet />
+  }
+</div>

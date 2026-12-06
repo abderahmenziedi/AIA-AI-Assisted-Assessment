@@ -1,0 +1,26 @@
+<section class="activity rc-panel" aria-labelledby="activity-title">
+  <h3 id="activity-title" class="activity__title">Recent activity</h3>
+
+  @if (items().length === 0) {
+    <p class="activity__empty">No activity recorded in this period.</p>
+  } @else {
+    <ol class="activity__list">
+      @for (item of items(); track item.at + item.candidateName + item.type) {
+        <li class="activity__item">
+          <time class="activity__time" [attr.datetime]="item.at">
+            {{ item.at | date: 'd MMM · HH:mm' }}
+          </time>
+          <div class="activity__body">
+            <span class="activity__headline">
+              <strong>{{ item.candidateName }}</strong> — {{ item.detail }}
+            </span>
+            <span class="activity__meta">
+              <span class="rc-tag">{{ typeLabels[item.type] }}</span>
+              {{ item.jobTitle }}
+            </span>
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</section>

@@ -1,0 +1,512 @@
+<div class="asmt">
+  <!-- Focused assessment header: brand, role, progress, timer. -->
+  <header class="asmt__header">
+    <span class="asmt__brand">AIA</span>
+    @if (store.session(); as session) {
+      <span class="asmt__job" [title]="session.jobTitle">{{ session.jobTitle }}</span>
+      @if (store.view() === 'running') {
+        <span class="asmt__progress">{{ progressLabel() }}</span>
+        @if (timerLabel(); as timer) {
+          <span
+            class="asmt__timer"
+            [class.asmt__timer--warning]="store.timerUrgency() === 'warning'"
+            [class.asmt__timer--critical]="store.timerUrgency() === 'critical'"
+            [class.asmt__timer--expired]="store.timerUrgency() === 'expired'"
+          >
+            <span aria-hidden="true">{{ timer }}</span>
+            <span class="asmt__sr" role="timer">{{ timer }} remaining</span>
+            @if (store.timerUrgency() === 'warning') {
+              <span class="asmt__timer-note">5 minutes remaining</span>
+            } @else if (store.timerUrgency() === 'critical') {
+              <span class="asmt__timer-note">1 minute remaining</span>
+            } @else if (store.timerUrgency() === 'expired') {
+              <span class="asmt__timer-note">Time's up</span>
+            }
+          </span>
+        }
+      }
+    }
+  </header>
+  @if (timerAnnouncement(); as announcement) {
+    <p class="asmt__sr" aria-live="polite">{{ announcement }}</p>
+  }
+
+  <main class="asmt__main">
+    @switch (store.view()) {
+      @case ('loading') {
+        <div class="asmt__card">
+          <div class="asmt__skeletons" aria-hidden="true">
+            <span class="rc-skeleton" style="width: 45%; height: 22px"></span>
+            <span class="rc-skeleton" style="width: 75%"></span>
+            <span class="rc-skeleton" style="width: 100%; height: 120px"></span>
+          </div>
+          <p class="asmt__note" role="status">Loading your assessment…</p>
+        </div>
+      }
+
+      @case ('ready') {
+        @if (store.session(); as session) {
+          <div class="asmt__card">
+            <p class="asmt__kicker">Technical assessment</p>
+            <h1 class="asmt__title">{{ session.jobTitle }}</h1>
+            <p class="asmt__lead">
+              Hello {{ session.candidateName }} — you're about to start the assessment for
+              {{ session.organizationName }}.
+            </p>
+            <dl class="asmt__facts">
+              <div class="asmt__fact">
+                <dt>Steps</dt>
+                <dd>{{ session.totalSteps }}</dd>
+              </div>
+              @if (totalDurationMinutes(); as minutes) {
+                <div class="asmt__fact">
+                  <dt>Timed work</dt>
+                  <dd>{{ minutes }} minutes</dd>
+                </div>
+              }
+            </dl>
+            <ol class="asmt__steps-outline">
+              @for (step of session.steps; track step.order) {
+                <li>
+                  <span class="asmt__step-name">{{ step.title }}</span>
+                  <span class="asmt__step-meta">
+                    {{ stepTypeLabel(step.type) }}
+                    @if (stepDurationLabel(step); as duration) {
+                      · {{ duration }}
+                    }
+                  </span>
+                </li>
+              }
+            </ol>
+            <p class="asmt__note">
+              The timer starts only when you begin. Your answers are saved automatically, and
+              you can safely reload this page without losing progress.
+            </p>
+            <button
+              type="button"
+              class="asmt__cta"
+              [disabled]="store.starting()"
+              (click)="store.start()"
+            >
+              {{ store.starting() ? 'Starting…' : 'Start assessment' }}
+            </button>
+          </div>
+        }
+      }
+
+      @case ('running') {
+        @if (store.currentStep(); as step) {
+          @if (step.status === 'AVAILABLE') {
+            <!-- Step interstitial: the timer starts on an explicit action. -->
+            <div class="asmt__card">
+              <p class="asmt__kicker">{{ progressLabel() }}</p>
+              <h1 class="asmt__title">{{ step.title }}</h1>
+              <p class="asmt__lead">
+                {{ stepTypeLabel(step.type) }}
+                @if (stepDurationLabel(step); as duration) {
+                  — you'll have {{ duration }} once you begin.
+                }
+              </p>
+              <p class="asmt__note">
+                The step's content stays hidden until you start it, and its timer runs
+                server-side from that moment.
+              </p>
+              <button
+                type="button"
+                class="asmt__cta"
+                [disabled]="store.starting()"
+                (click)="store.startStep(step.order)"
+              >
+                {{ store.starting() ? 'Opening…' : 'Start step ' + step.order }}
+              </button>
+            </div>
+          } @else if (step.status === 'IN_PROGRESS' && step.questions) {
+            <div class="asmt__work">
+              <h1 class="asmt__step-heading">{{ step.title }}</h1>
+              @for (question of step.questions; track question.questionId) {
+                <section class="asmt__question" [attr.aria-label]="question.title">
+                  <h2 class="asmt__question-title">{{ question.title }}</h2>
+                  @if (question.statement) {
+                    <p class="asmt__statement">{{ question.statement }}</p>
+                  }
+
+                  @switch (question.type) {
+                    @case ('QCM') {
+                      @if (question.qcm; as qcm) {
+                        <fieldset class="asmt__options">
+                          <legend class="asmt__sr">
+                            {{ qcm.mode === 'SINGLE' ? 'Choose one answer' : 'Choose all that apply' }}
+                          </legend>
+                          <p class="asmt__hint">
+                            {{ qcm.mode === 'SINGLE' ? 'Choose one answer.' : 'Choose all that apply.' }}
+                          </p>
+                          @for (option of qcm.options; track option.id) {
+                            <label
+                              class="asmt__option"
+                              [class.asmt__option--selected]="isSelected(question, option.id)"
+                            >
+                              <input
+                                [type]="qcm.mode === 'SINGLE' ? 'radio' : 'checkbox'"
+                                [name]="'qcm-' + question.questionId"
+                                [checked]="isSelected(question, option.id)"
+                                (change)="toggleOption(question, option.id)"
+                                (blur)="onAnswerBlur()"
+                              />
+                              <span>{{ option.text }}</span>
+                            </label>
+                          }
+                        </fieldset>
+                      }
+                    }
+
+                    @case ('QROC') {
+                      <label class="asmt__field">
+                        <span class="asmt__sr">Your answer</span>
+                        <textarea
+                          class="asmt__textarea"
+                          rows="5"
+                          placeholder="Type your answer…"
+                          [value]="textAnswer(question)"
+                          (input)="onTextInput(question, $event)"
+                          (blur)="onAnswerBlur()"
+                        ></textarea>
+                      </label>
+                      <p class="asmt__hint asmt__hint--right">{{ charCount(question) }} characters</p>
+                    }
+
+                    @case ('SYSTEM_DESIGN') {
+                      @if (question.design; as design) {
+                        @if (design.requirements.length > 0) {
+                          <div class="asmt__brief">
+                            <h3>Requirements</h3>
+                            <ul>
+                              @for (requirement of design.requirements; track requirement) {
+                                <li>{{ requirement }}</li>
+                              }
+                            </ul>
+                          </div>
+                        }
+                        @if (design.constraints.length > 0) {
+                          <div class="asmt__brief">
+                            <h3>Constraints</h3>
+                            <ul>
+                              @for (constraint of design.constraints; track constraint) {
+                                <li>{{ constraint }}</li>
+                              }
+                            </ul>
+                          </div>
+                        }
+                        @if (design.deliverable) {
+                          <div class="asmt__brief">
+                            <h3>Deliverable</h3>
+                            <p>{{ design.deliverable }}</p>
+                          </div>
+                        }
+                      }
+                      <label class="asmt__field">
+                        <span class="asmt__sr">Your design response</span>
+                        <textarea
+                          class="asmt__textarea asmt__textarea--tall"
+                          rows="10"
+                          placeholder="Describe your architecture: components, data flows, trade-offs and reasoning…"
+                          [value]="textAnswer(question)"
+                          (input)="onTextInput(question, $event)"
+                          (blur)="onAnswerBlur()"
+                        ></textarea>
+                      </label>
+                      <p class="asmt__hint asmt__hint--right">{{ charCount(question) }} characters</p>
+                      <p class="asmt__note">
+                        Diagram uploads will be supported in a future version — for now, express
+                        your design in writing.
+                      </p>
+                    }
+
+                    @case ('CODE') {
+                      <ng-container
+                        *ngTemplateOutlet="codeWorkspace; context: { question: question }"
+                      />
+                    }
+                    @case ('DEBUG') {
+                      <ng-container
+                        *ngTemplateOutlet="codeWorkspace; context: { question: question }"
+                      />
+                    }
+                  }
+                </section>
+              }
+
+              @if (step.questions.length === 0) {
+                <!-- Steps without written questions (screening, live coding, culture fit):
+                     say what happens instead of showing an empty page. -->
+                <section class="asmt__question asmt__question--guidance" aria-label="About this step">
+                  <p class="asmt__statement">{{ stepGuidance(step.type) }}</p>
+                  <p class="asmt__note">Submit the step when it is complete. Nothing else is needed here.</p>
+                </section>
+              }
+
+              <!-- Sticky work footer: honest autosave status + submission. -->
+              <footer class="asmt__footer">
+                <span class="asmt__save-status" role="status">
+                  @switch (store.saveStatus()) {
+                    @case ('saving') {
+                      Saving…
+                    }
+                    @case ('saved') {
+                      Saved
+                    }
+                    @case ('error') {
+                      <span class="asmt__save-error">Unable to save your latest changes.</span>
+                      <button type="button" class="asmt__link" (click)="store.flush()">Retry</button>
+                    }
+                    @default {
+                      @if (store.hasUnsavedChanges()) {
+                        Unsaved changes
+                      } @else {
+                        Autosave on
+                      }
+                    }
+                  }
+                </span>
+                <span class="asmt__footer-progress">{{ progressLabel() }}</span>
+                <button
+                  type="button"
+                  class="asmt__cta asmt__cta--inline"
+                  [disabled]="store.submitting()"
+                  (click)="askSubmit()"
+                >
+                  {{ store.submitting() ? 'Submitting…' : 'Submit step' }}
+                </button>
+              </footer>
+
+              @if (confirmingSubmit()) {
+                <div class="asmt__confirm" role="alertdialog" aria-modal="true"
+                     aria-labelledby="submit-confirm-title">
+                  <div class="asmt__confirm-card">
+                    <h2 id="submit-confirm-title">Submit this step?</h2>
+                    <p>You won't be able to change your answers after submission.</p>
+                    @if (store.hasUnsavedChanges()) {
+                      <p class="asmt__hint">Your latest edits will be saved first.</p>
+                    }
+                    <div class="asmt__confirm-actions">
+                      <button type="button" class="asmt__cta asmt__cta--ghost" (click)="cancelSubmit()">
+                        Cancel
+                      </button>
+                      <button type="button" class="asmt__cta asmt__cta--inline" (click)="confirmSubmit()">
+                        Submit step
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+      }
+
+      @case ('completed') {
+        <div class="asmt__card asmt__card--center" role="status">
+          <span class="asmt__mark asmt__mark--ok" aria-hidden="true">✓</span>
+          <h1 class="asmt__title">Assessment completed</h1>
+          @if (store.session(); as session) {
+            <p class="asmt__lead">
+              Thank you, {{ session.candidateName }} — your answers for
+              <strong>{{ session.jobTitle }}</strong> were submitted to
+              {{ session.organizationName }}.
+            </p>
+          }
+          @if (store.result(); as result) {
+            @if (result.status === 'AVAILABLE' && result.overallPercent !== null) {
+              <div class="asmt__result" aria-label="Your result">
+                <div class="asmt__result-overall">
+                  <span class="asmt__result-value">{{ resultPercent(result.overallPercent) }}%</span>
+                  <span class="asmt__result-label">Overall score</span>
+                </div>
+                @if (result.skills && result.skills.length > 0) {
+                  <ul class="asmt__result-skills">
+                    @for (skill of result.skills; track skill.name) {
+                      <li>
+                        <span class="asmt__result-skill-name">{{ skill.name }}</span>
+                        <span
+                          class="asmt__result-bar"
+                          role="progressbar"
+                          [attr.aria-valuenow]="resultPercent(skill.percent)"
+                          aria-valuemin="0"
+                          aria-valuemax="100"
+                          [attr.aria-label]="skill.name"
+                        >
+                          <span
+                            class="asmt__result-bar-fill"
+                            [style.width.%]="resultPercent(skill.percent)"
+                          ></span>
+                        </span>
+                        <span class="asmt__result-skill-value">
+                          {{ resultPercent(skill.percent) }}%
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          }
+          <p class="asmt__note">
+            The hiring team will review your assessment and get back to you. You can close
+            this page now.
+          </p>
+        </div>
+      }
+
+      @case ('expired') {
+        <div class="asmt__card asmt__card--center">
+          <span class="asmt__mark" aria-hidden="true">!</span>
+          <h1 class="asmt__title">Time's up</h1>
+          <p class="asmt__lead">
+            The assessment deadline has passed. Every answer you saved was kept and will be
+            reviewed by the hiring team.
+          </p>
+        </div>
+      }
+
+      @case ('not-ready') {
+        <div class="asmt__card asmt__card--center">
+          <span class="asmt__mark" aria-hidden="true">…</span>
+          <h1 class="asmt__title">Your assessment isn't ready yet</h1>
+          <p class="asmt__lead">
+            Your spot is confirmed, but the assessment content is still being prepared. Try
+            this link again later — you'll also be notified when it's ready.
+          </p>
+          <button type="button" class="asmt__cta asmt__cta--secondary" (click)="store.refresh()">
+            Check again
+          </button>
+        </div>
+      }
+
+      @case ('revoked') {
+        <div class="asmt__card asmt__card--center">
+          <span class="asmt__mark" aria-hidden="true">!</span>
+          <h1 class="asmt__title">This assessment is no longer active.</h1>
+          <p class="asmt__lead">Contact the person who invited you if you believe this is a mistake.</p>
+        </div>
+      }
+
+      @case ('invalid') {
+        <div class="asmt__card asmt__card--center">
+          <span class="asmt__mark" aria-hidden="true">!</span>
+          <h1 class="asmt__title">That assessment is not available.</h1>
+          <p class="asmt__lead">Check that you opened the complete link from your invitation.</p>
+        </div>
+      }
+
+      @case ('network-error') {
+        <div class="asmt__card asmt__card--center">
+          <span class="asmt__mark" aria-hidden="true">!</span>
+          <h1 class="asmt__title">Unable to load your assessment.</h1>
+          <p class="asmt__lead">A network problem prevented loading. Your saved answers are safe.</p>
+          <button type="button" class="asmt__cta asmt__cta--secondary" (click)="store.refresh()">
+            Try again
+          </button>
+        </div>
+      }
+    }
+  </main>
+</div>
+
+<!-- CODE / DEBUG workspace: Monaco editor + sandboxed test runs (P8). -->
+<ng-template #codeWorkspace let-question="question">
+  @if (question.code && question.code.length > 0) {
+    <div class="asmt__code">
+      <div class="asmt__code-bar">
+        <span class="asmt__code-lang">{{ codeAnswer(question).language }}</span>
+        <div class="asmt__code-actions">
+          @if (runState(question).remainingRuns !== null) {
+            <span class="asmt__hint">{{ runState(question).remainingRuns }} runs left</span>
+          }
+          <button
+            type="button"
+            class="asmt__cta asmt__cta--inline asmt__cta--sm"
+            [disabled]="runDisabled(question)"
+            (click)="onRunCode(question)"
+          >
+            {{ runButtonLabel(question) }}
+          </button>
+        </div>
+      </div>
+
+      <aia-code-editor
+        [value]="codeAnswer(question).code"
+        [language]="codeAnswer(question).language"
+        [ariaLabel]="'Code editor for ' + question.title"
+        (valueChange)="onCodeChange(question, $event)"
+        (editorBlur)="onAnswerBlur()"
+      />
+
+      @if (runState(question).notice; as notice) {
+        <p class="asmt__run-notice" role="status">{{ notice }}</p>
+      }
+
+      @if (runState(question).current; as run) {
+        <section class="asmt__run" aria-label="Run result" aria-live="polite">
+          <header class="asmt__run-head">
+            <span
+              class="asmt__run-status"
+              [class.asmt__run-status--pending]="runStatusKind(run) === 'pending'"
+              [class.asmt__run-status--pass]="runStatusKind(run) === 'pass'"
+              [class.asmt__run-status--fail]="runStatusKind(run) === 'fail'"
+              [class.asmt__run-status--system]="runStatusKind(run) === 'system'"
+            >
+              {{ runStatusLabel(run) }}
+            </span>
+            @if (run.durationMs !== null) {
+              <span class="asmt__hint">{{ run.durationMs }} ms</span>
+            }
+          </header>
+
+          @if (!run.terminal) {
+            <p class="asmt__hint">Your code is executing in a secure sandbox…</p>
+          } @else {
+            @if (run.message) {
+              <p class="asmt__run-message">{{ run.message }}</p>
+            }
+            @if (run.compile && !run.compile.ok && run.compile.output) {
+              <pre class="asmt__run-output">{{ run.compile.output }}</pre>
+            }
+            @if (run.tests; as tests) {
+              <p class="asmt__run-summary">
+                {{ tests.passed }} / {{ tests.total }} tests passed
+                @if (tests.hiddenTotal > 0) {
+                  — including {{ tests.hiddenPassed }} / {{ tests.hiddenTotal }} hidden
+                  {{ tests.hiddenTotal === 1 ? 'test' : 'tests' }}
+                }
+              </p>
+              @if (tests.cases.length > 0) {
+                <ul class="asmt__run-cases">
+                  @for (testCase of tests.cases; track testCase.name) {
+                    <li
+                      class="asmt__run-case"
+                      [class.asmt__run-case--pass]="testCase.passed"
+                      [class.asmt__run-case--fail]="!testCase.passed"
+                    >
+                      <span class="asmt__run-case-mark" aria-hidden="true">
+                        {{ testCase.passed ? '✓' : '✗' }}
+                      </span>
+                      <span class="asmt__sr">{{ testCase.passed ? 'Passed:' : 'Failed:' }}</span>
+                      <span class="asmt__run-case-name">{{ testCase.name }}</span>
+                      @if (testCase.message) {
+                        <span class="asmt__run-case-msg">{{ testCase.message }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          }
+        </section>
+      }
+
+      <p class="asmt__note">
+        Run executes your code against the visible tests in a secure sandbox — hidden tests
+        are evaluated after submission. Your code is autosaved like every other answer.
+      </p>
+    </div>
+  }
+</ng-template>

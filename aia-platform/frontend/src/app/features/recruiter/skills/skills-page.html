@@ -1,0 +1,178 @@
+<div class="rc-page sk-page">
+  <header class="rc-page__header">
+    <div>
+      <h1 class="rc-page__title">Skills</h1>
+      <p class="rc-page__subtitle">
+        The competencies your questions assess — reused across the question bank and future
+        skill breakdowns.
+      </p>
+    </div>
+    <button type="button" class="rc-btn rc-btn--primary" (click)="openCreate()" id="new-skill">
+      New skill
+    </button>
+  </header>
+
+  <div class="sk-toolbar" role="search">
+    <input
+      class="rc-input sk-search"
+      type="search"
+      placeholder="Search skills…"
+      aria-label="Search skills"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+    />
+    <label class="sk-archived-toggle">
+      <input
+        type="checkbox"
+        [ngModel]="showArchived()"
+        (ngModelChange)="showArchived.set($event)"
+      />
+      Show archived
+    </label>
+  </div>
+
+  @if (formOpen()) {
+    <form class="rc-panel sk-form" (ngSubmit)="submit()">
+      <h2 class="sk-form__title">{{ editingId() ? 'Edit skill' : 'New skill' }}</h2>
+      @if (formError()) {
+        <div class="rc-form-error" role="alert">{{ formError() }}</div>
+      }
+      <div class="sk-form__row">
+        <div class="rc-field sk-form__grow">
+          <label for="skill-name">Name</label>
+          <input
+            id="skill-name"
+            class="rc-input"
+            type="text"
+            required
+            minlength="2"
+            maxlength="80"
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event)"
+            name="name"
+            placeholder="e.g. Spring Boot"
+          />
+        </div>
+        <div class="rc-field">
+          <label for="skill-category">Category (optional)</label>
+          <input
+            id="skill-category"
+            class="rc-input"
+            type="text"
+            maxlength="80"
+            [ngModel]="category()"
+            (ngModelChange)="category.set($event)"
+            name="category"
+            placeholder="e.g. Backend"
+          />
+        </div>
+      </div>
+      <div class="rc-field">
+        <label for="skill-description">Description (optional)</label>
+        <textarea
+          id="skill-description"
+          class="rc-textarea sk-form__description"
+          maxlength="500"
+          [ngModel]="description()"
+          (ngModelChange)="description.set($event)"
+          name="description"
+        ></textarea>
+      </div>
+      <div class="sk-form__actions">
+        <button type="button" class="rc-btn rc-btn--ghost" (click)="closeForm()">Cancel</button>
+        <button
+          type="submit"
+          class="rc-btn rc-btn--primary"
+          [disabled]="name().trim().length < 2 || busy()"
+        >
+          {{ editingId() ? 'Save changes' : 'Create skill' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="rc-panel sk-loading" aria-label="Loading skills">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <span class="rc-skeleton"></span>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="rc-panel rc-empty" role="alert">
+      <h3>Something went wrong</h3>
+      <p>{{ error() }}</p>
+      <button type="button" class="rc-btn" (click)="load()">Try again</button>
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="rc-panel rc-empty">
+      @if (search()) {
+        <h3>No matching skills</h3>
+        <p>No skill matches “{{ search() }}”.</p>
+      } @else {
+        <h3>No skills yet</h3>
+        <p>
+          Create the competencies you assess — like Java, SQL or System Design — then map
+          questions to them with optional weights.
+        </p>
+        <button type="button" class="rc-btn rc-btn--primary" (click)="openCreate()">
+          Create a skill
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="rc-panel">
+      <table class="rc-table sk-table" aria-label="Skills">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th class="sk-table__actions-col"><span class="cdk-visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (skill of filtered(); track skill.id) {
+            <tr [class.sk-row--archived]="skill.archived">
+              <td class="sk-name">{{ skill.name }}</td>
+              <td>
+                @if (skill.category) {
+                  <span class="rc-tag">{{ skill.category }}</span>
+                } @else {
+                  <span class="rc-muted">—</span>
+                }
+              </td>
+              <td class="sk-description rc-muted">{{ skill.description || '—' }}</td>
+              <td>
+                @if (skill.archived) {
+                  <span class="rc-badge rc-badge--archived">Archived</span>
+                } @else {
+                  <span class="rc-badge rc-badge--open">Active</span>
+                }
+              </td>
+              <td class="sk-actions">
+                @if (skill.archived) {
+                  <button type="button" class="rc-btn rc-btn--sm" [disabled]="busy()" (click)="restore(skill)">
+                    Restore
+                  </button>
+                } @else {
+                  <button type="button" class="rc-btn rc-btn--ghost rc-btn--sm" (click)="openEdit(skill)">
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="rc-btn rc-btn--ghost rc-btn--sm rc-btn--danger"
+                    [disabled]="busy()"
+                    (click)="archive(skill)"
+                  >
+                    Archive
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

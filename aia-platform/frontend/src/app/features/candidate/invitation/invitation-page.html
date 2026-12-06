@@ -1,0 +1,164 @@
+<div class="cinv">
+  <div class="cinv__card">
+    @switch (state()) {
+      @case ('loading') {
+        <div class="cinv__skeletons" aria-hidden="true">
+          <span class="rc-skeleton" style="width: 55%; height: 20px"></span>
+          <span class="rc-skeleton" style="width: 80%"></span>
+          <span class="rc-skeleton" style="width: 70%"></span>
+          <span class="rc-skeleton" style="width: 100%; height: 90px"></span>
+        </div>
+        <p class="cinv__loading-note" role="status">Verifying your invitation…</p>
+      }
+
+      @case ('active') {
+        @if (invitation(); as invite) {
+          <p class="cinv__kicker">Technical Assessment Invitation</p>
+          <h1 class="cinv__title">{{ invite.jobTitle }}</h1>
+          <p class="cinv__lead">
+            Hello {{ invite.candidateName }} — {{ invite.organizationName }} invited you to
+            complete a technical assessment for this role.
+          </p>
+
+          <dl class="cinv__facts">
+            @if (durationMinutes(); as minutes) {
+              <div class="cinv__fact">
+                <dt>Estimated duration</dt>
+                <dd>{{ minutes }} minutes</dd>
+              </div>
+            }
+            @if (invite.assessment; as assessment) {
+              <div class="cinv__fact">
+                <dt>Assessment steps</dt>
+                <dd>{{ assessment.stepCount }}</dd>
+              </div>
+            }
+            <div class="cinv__fact">
+              <dt>Invitation expires</dt>
+              <dd>{{ invite.expiresAt | date: 'MMMM d, y' }}</dd>
+            </div>
+          </dl>
+
+          <button
+            type="button"
+            class="cinv__cta"
+            [disabled]="accepting()"
+            (click)="accept()"
+          >
+            {{ accepting() ? 'Confirming…' : 'Accept invitation' }}
+          </button>
+
+          <div class="cinv__before">
+            <h2>Before you begin</h2>
+            <ul>
+              <li>Use a stable internet connection.</li>
+              <li>Choose a quiet environment.</li>
+              <li>Make sure you have enough uninterrupted time.</li>
+            </ul>
+          </div>
+          <p class="cinv__next">
+            After accepting you'll be taken to your assessment — the timer only starts when you
+            explicitly begin.
+          </p>
+        }
+      }
+
+      @case ('accepted') {
+        <div class="cinv__result" role="status">
+          <span class="cinv__result-mark cinv__result-mark--ok" aria-hidden="true">✓</span>
+          <h1 class="cinv__title">You're all set</h1>
+          @if (acceptResult(); as result) {
+            <p class="cinv__lead">
+              Your spot for <strong>{{ result.jobTitle }}</strong> at
+              {{ result.organizationName }} is confirmed.
+            </p>
+            @if (result.assessmentReady) {
+              <p class="cinv__next">
+                Your assessment is ready. The timer starts only when you begin.
+              </p>
+              <button type="button" class="cinv__cta" (click)="goToAssessment()">
+                Continue to your assessment
+              </button>
+            } @else {
+              <p class="cinv__next">
+                You will be contacted when your assessment is ready to start. You can close this
+                page now.
+              </p>
+            }
+          }
+        </div>
+      }
+
+      @case ('expired') {
+        <div class="cinv__result">
+          <span class="cinv__result-mark" aria-hidden="true">!</span>
+          <h1 class="cinv__title">This invitation has expired.</h1>
+          <p class="cinv__lead">
+            Contact the person who invited you to request a new invitation link.
+          </p>
+        </div>
+      }
+
+      @case ('revoked') {
+        <div class="cinv__result">
+          <span class="cinv__result-mark" aria-hidden="true">!</span>
+          <h1 class="cinv__title">This invitation is no longer active.</h1>
+          <p class="cinv__lead">
+            Contact the person who invited you if you believe this is a mistake.
+          </p>
+        </div>
+      }
+
+      @case ('used') {
+        <div class="cinv__result">
+          <span class="cinv__result-mark" aria-hidden="true">!</span>
+          <h1 class="cinv__title">This invitation has already been used.</h1>
+          <p class="cinv__lead">
+            If you accepted it yourself you can continue straight to your assessment. Otherwise
+            contact the person who invited you.
+          </p>
+          <button type="button" class="cinv__cta cinv__cta--secondary" (click)="goToAssessment()">
+            Continue to your assessment
+          </button>
+        </div>
+      }
+
+      @case ('invalid') {
+        <div class="cinv__result">
+          <span class="cinv__result-mark" aria-hidden="true">!</span>
+          <h1 class="cinv__title">That invitation is not available.</h1>
+          <p class="cinv__lead">Check that you opened the complete link from your invitation.</p>
+        </div>
+      }
+
+      @case ('network-error') {
+        <div class="cinv__result">
+          <span class="cinv__result-mark" aria-hidden="true">!</span>
+          <h1 class="cinv__title">Unable to verify this invitation.</h1>
+          <p class="cinv__lead">A network problem prevented verification. Please try again.</p>
+          <button type="button" class="cinv__cta cinv__cta--secondary" (click)="load()">
+            Try again
+          </button>
+        </div>
+      }
+    }
+
+    @if ((state() === 'accepted' || state() === 'used') && liveRoom(); as room) {
+      <section class="cinv__live" aria-label="Live interview">
+        <h2>Live interview</h2>
+        @if (room.status === 'SCHEDULED') {
+          <p class="cinv__next">
+            Your live interview is scheduled. The room opens when your recruiter is ready; come back
+            here to join.
+          </p>
+          <button type="button" class="cinv__cta cinv__cta--secondary" (click)="refreshLiveRoom()">
+            Check again
+          </button>
+        } @else {
+          <p class="cinv__next">Your recruiter has opened the room. Join when you are ready.</p>
+          <button type="button" class="cinv__cta" (click)="joinLiveRoom()">Join live interview</button>
+        }
+      </section>
+    }
+  </div>
+</div>

@@ -1,0 +1,183 @@
+<div class="shell" [class.shell--workspace]="workspaceChrome()">
+  @if (workspaceChrome()) {
+    @if (mobileNavOpen()) {
+      <div class="shell__scrim" (click)="mobileNavOpen.set(false)" aria-hidden="true"></div>
+    }
+
+    <aside
+      class="shell__sidebar"
+      [class.shell__sidebar--collapsed]="collapsed()"
+      [class.shell__sidebar--mobile-open]="mobileNavOpen()"
+      aria-label="Workspace navigation"
+    >
+      <div class="shell__sidebar-head">
+        <a routerLink="/recruiter/overview" class="shell__brand" aria-label="AIA overview">
+          <span class="shell__brand-mark">AIA</span>
+          <span class="shell__brand-name shell__collapsible">Acadelys Interview Automator</span>
+        </a>
+        <button
+          type="button"
+          class="shell__icon-btn shell__sidebar-toggle"
+          (click)="toggleSidebar()"
+          [attr.aria-expanded]="!collapsed()"
+          [attr.aria-label]="collapsed() ? 'Expand navigation' : 'Collapse navigation'"
+        >
+          <aia-icon name="panel" [size]="16" />
+        </button>
+        <button
+          type="button"
+          class="shell__icon-btn shell__mobile-close"
+          (click)="mobileNavOpen.set(false)"
+          aria-label="Close navigation"
+        >
+          <aia-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      <nav class="shell__nav" aria-label="Primary">
+        @for (group of navGroups; track group.label) {
+          <div class="shell__nav-group">
+            <span class="shell__nav-group-label shell__collapsible">{{ group.label }}</span>
+            @for (item of group.items; track item.label) {
+              @if (item.link) {
+                <a
+                  [routerLink]="item.link"
+                  routerLinkActive="shell__nav-item--active"
+                  class="shell__nav-item"
+                  [attr.title]="collapsed() ? item.label : null"
+                >
+                  <aia-icon [name]="item.icon" [size]="16" />
+                  <span class="shell__collapsible">{{ item.label }}</span>
+                </a>
+              } @else {
+                <span
+                  class="shell__nav-item shell__nav-item--soon"
+                  [title]="item.label + ' — coming soon'"
+                  aria-disabled="true"
+                >
+                  <aia-icon [name]="item.icon" [size]="16" />
+                  <span class="shell__collapsible">{{ item.label }}</span>
+                  <span class="shell__soon shell__collapsible">Soon</span>
+                </span>
+              }
+            }
+          </div>
+        }
+      </nav>
+
+      <div class="shell__sidebar-foot">
+        @for (item of bottomItems; track item.label) {
+          @if (item.link) {
+            <a
+              [routerLink]="item.link"
+              routerLinkActive="shell__nav-item--active"
+              class="shell__nav-item"
+              [attr.title]="collapsed() ? item.label : null"
+            >
+              <aia-icon [name]="item.icon" [size]="16" />
+              <span class="shell__collapsible">{{ item.label }}</span>
+            </a>
+          } @else {
+            <span
+              class="shell__nav-item shell__nav-item--soon"
+              [title]="item.label + ' — coming soon'"
+              aria-disabled="true"
+            >
+              <aia-icon [name]="item.icon" [size]="16" />
+              <span class="shell__collapsible">{{ item.label }}</span>
+              <span class="shell__soon shell__collapsible">Soon</span>
+            </span>
+          }
+        }
+        <div class="shell__user-block">
+          <span class="shell__user-avatar" aria-hidden="true">{{
+            (authService.currentUser()?.fullName || '?').charAt(0).toUpperCase()
+          }}</span>
+          <span class="shell__user-meta shell__collapsible">
+            <span class="shell__user-name">{{ authService.currentUser()?.fullName }}</span>
+            <span class="shell__user-org">{{ orgContext.activeOrg()?.name }}</span>
+          </span>
+          <button
+            type="button"
+            class="shell__icon-btn shell__collapsible"
+            (click)="signOut()"
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <aia-icon name="sign-out" [size]="15" />
+          </button>
+        </div>
+      </div>
+    </aside>
+  }
+
+  <div class="shell__main">
+    @if (!printSurface()) {
+    <header class="shell__topbar">
+      @if (workspaceChrome()) {
+        <button
+          type="button"
+          class="shell__icon-btn shell__mobile-menu"
+          (click)="mobileNavOpen.set(true)"
+          aria-label="Open navigation"
+        >
+          <aia-icon name="menu" [size]="18" />
+        </button>
+        <span class="shell__org" [title]="'Organization'">
+          {{ orgContext.activeOrg()?.name }}
+        </span>
+        <span class="shell__topbar-spacer"></span>
+        <button
+          type="button"
+          class="shell__search-btn"
+          (click)="palette.open()"
+          aria-label="Search AIA (Ctrl+K)"
+        >
+          <aia-icon name="search" [size]="14" />
+          <span class="shell__search-label">Search</span>
+          <kbd class="shell__kbd">Ctrl K</kbd>
+        </button>
+      } @else {
+        <span class="shell__brand">
+          <span class="shell__brand-mark">AIA</span>
+          <span class="shell__brand-name">Acadelys Interview Automator</span>
+        </span>
+        <span class="shell__topbar-spacer"></span>
+      }
+      <button
+        type="button"
+        class="shell__icon-btn"
+        (click)="theme.toggle()"
+        aria-label="Toggle color theme"
+        title="Toggle color theme"
+      >
+        <aia-icon [name]="theme.resolved() === 'dark' ? 'sun' : 'moon'" [size]="16" />
+      </button>
+    </header>
+    }
+
+    <main class="shell__content">
+      <router-outlet />
+    </main>
+  </div>
+
+  <div class="shell__notifications" aria-live="polite">
+    @for (notification of notificationService.notifications(); track notification.id) {
+      <div class="toast" [class]="'toast--' + notification.kind" role="status">
+        <span class="toast__message">{{ notification.message }}</span>
+        <button
+          type="button"
+          class="toast__dismiss"
+          (click)="notificationService.dismiss(notification.id)"
+          aria-label="Dismiss notification"
+        >
+          ×
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (workspaceChrome()) {
+    <aia-command-palette />
+  }
+</div>

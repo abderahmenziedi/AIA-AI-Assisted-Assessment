@@ -1,0 +1,171 @@
+<section class="rc-panel wsd" aria-labelledby="wsd-title">
+  <h3 id="wsd-title" class="wsd__title">Decision</h3>
+
+  @if (store.workspace(); as workspace) {
+    <dl class="wsd__facts">
+      <div>
+        <dt>Current</dt>
+        <dd>
+          @if (current(); as current) {
+            <span class="rc-badge" [class]="decisionBadges[current.decision]">
+              {{ decisionLabels[current.decision] }}
+            </span>
+          } @else {
+            <span class="rc-muted">No decision yet</span>
+          }
+        </dd>
+      </div>
+      @if (workspace.score; as score) {
+        <div>
+          <dt>Score</dt>
+          <dd>
+            @if (score.totalPercent !== null) {
+              {{ score.totalPercent | number: '1.0-2' }}%
+            } @else {
+              <span class="rc-muted">—</span>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Evaluation</dt>
+          <dd>{{ stateLabels[score.state] }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (current(); as current) {
+      <p class="rc-muted wsd__current-meta">
+        {{ decisionLabels[current.decision] }} by {{ current.decidedBy ?? 'Unknown' }} ·
+        {{ current.createdAt | date: 'MMM d, y, HH:mm' }}
+        @if (current.reason) {
+          — “{{ current.reason }}”
+        }
+      </p>
+    }
+
+    @if (decisionState()?.blocked) {
+      <div class="rc-notice" role="status">
+        {{ decisionState()?.blockedReason }}
+      </div>
+    } @else {
+      <div class="wsd__actions" role="group" aria-label="Record a decision">
+        @for (option of options; track option) {
+          <button
+            type="button"
+            class="rc-btn"
+            [class.rc-btn--primary]="option === 'HIRE'"
+            [class.rc-btn--danger]="option === 'NO_HIRE'"
+            [disabled]="store.busy() !== null || current()?.decision === option"
+            (click)="open(option)"
+          >
+            {{ decisionLabels[option] }}
+          </button>
+        }
+      </div>
+    }
+
+    <button type="button" class="rc-btn rc-btn--ghost rc-btn--sm wsd__history-toggle"
+      [attr.aria-expanded]="historyOpen()" (click)="toggleHistory()">
+      {{ historyOpen() ? 'Hide history' : 'Decision history' }}
+    </button>
+
+    @if (historyOpen()) {
+      @if (store.decisions(); as decisions) {
+        @if (decisions.length === 0) {
+          <p class="rc-muted wsd__empty">No decision recorded yet.</p>
+        } @else {
+          <ol class="wsd__history" aria-label="Decision history, newest first">
+            @for (decision of decisions; track decision.id) {
+              <li class="wsd__history-item">
+                <span class="rc-badge" [class]="decisionBadges[decision.decision]">
+                  {{ decisionLabels[decision.decision] }}
+                </span>
+                <span class="wsd__history-meta">
+                  {{ decision.decidedBy ?? 'Unknown' }} ·
+                  {{ decision.createdAt | date: 'MMM d, y, HH:mm' }}
+                </span>
+                @if (decision.reason) {
+                  <span class="rc-muted wsd__history-reason">“{{ decision.reason }}”</span>
+                }
+              </li>
+            }
+          </ol>
+        }
+      } @else {
+        <span class="rc-skeleton" style="width: 100%; height: 40px" aria-hidden="true"></span>
+      }
+    }
+  }
+</section>
+
+@if (pending(); as decision) {
+  <div class="wsd__overlay" (click)="close()" aria-hidden="true"></div>
+  <div
+    #dialog
+    class="wsd__dialog rc-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="wsd-dialog-title"
+    tabindex="-1"
+    (keydown)="onDialogKeydown($event)"
+  >
+    <h3 id="wsd-dialog-title" class="wsd__title">Confirm decision</h3>
+    <p class="wsd__dialog-decision">
+      <span class="rc-badge" [class]="decisionBadges[decision]">
+        {{ decisionLabels[decision] }}
+      </span>
+    </p>
+    @if (store.workspace(); as workspace) {
+      <dl class="wsd__facts">
+        <div>
+          <dt>Candidate</dt>
+          <dd>{{ workspace.candidate.fullName }}</dd>
+        </div>
+        <div>
+          <dt>Job</dt>
+          <dd>{{ workspace.job.title }}</dd>
+        </div>
+        @if (workspace.score; as score) {
+          <div>
+            <dt>Score</dt>
+            <dd>
+              @if (score.totalPercent !== null) {
+                {{ score.totalPercent | number: '1.0-2' }}%
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Evaluation</dt>
+            <dd>{{ score.evaluatedSkillCount }} / {{ score.skillCount }} skills</dd>
+          </div>
+        }
+      </dl>
+    }
+    <label class="rc-field">
+      <span>Reason {{ reasonRequired() ? '(required)' : '(recommended)' }}</span>
+      <textarea
+        class="rc-textarea"
+        rows="2"
+        [value]="reason()"
+        (input)="reasonChanged($event)"
+        [attr.placeholder]="reasonRequired() ? 'Why this candidate is rejected' : 'Context for this decision'"
+      ></textarea>
+    </label>
+    @if (dialogError(); as message) {
+      <div class="rc-form-error" role="alert">{{ message }}</div>
+    }
+    <div class="wsd__dialog-actions">
+      <button type="button" class="rc-btn rc-btn--ghost" (click)="close()">Cancel</button>
+      <button
+        type="button"
+        class="rc-btn rc-btn--primary"
+        [disabled]="confirmDisabled()"
+        (click)="confirm()"
+      >
+        {{ store.busy() === 'decision' ? 'Recording…' : 'Confirm decision' }}
+      </button>
+    </div>
+  </div>
+}

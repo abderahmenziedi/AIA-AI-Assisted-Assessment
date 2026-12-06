@@ -1,0 +1,101 @@
+<div class="jana">
+  <div class="jana__header">
+    <div>
+      <h2 class="jana__title">Analytics</h2>
+      <p class="jana__subtitle">
+        This job's hiring signals — cohort of applications created in the period.
+      </p>
+    </div>
+    <form class="jana__toolbar" aria-label="Analytics period">
+      <select class="rc-select" (change)="onPreset($any($event.target).value)" aria-label="Date range">
+        @for (preset of presets; track preset) {
+          <option [value]="preset" [selected]="preset === store.preset()">
+            {{ presetLabels[preset] }}
+          </option>
+        }
+      </select>
+      @if (store.preset() === 'custom') {
+        <input
+          type="date"
+          class="rc-input"
+          aria-label="From date"
+          [value]="store.customFrom() ?? ''"
+          (change)="onCustomFrom($any($event.target).value)"
+        />
+        <input
+          type="date"
+          class="rc-input"
+          aria-label="To date"
+          [value]="store.customTo() ?? ''"
+          (change)="onCustomTo($any($event.target).value)"
+        />
+      }
+      <button
+        type="button"
+        class="rc-btn"
+        (click)="store.load()"
+        [disabled]="store.loading()"
+      >
+        Refresh
+      </button>
+    </form>
+  </div>
+
+  @if (store.overview(); as overview) {
+    @if (!store.loading()) {
+      <p class="jana__period rc-muted">
+        {{ overview.period.from | date: 'd MMM y' }} –
+        {{ overview.period.to | date: 'd MMM y' }}
+      </p>
+    }
+  }
+
+  @if (store.loading()) {
+    <div class="jana__skeletons" aria-hidden="true">
+      <span class="rc-skeleton" style="height: 84px"></span>
+      <span class="rc-skeleton" style="height: 200px"></span>
+      <span class="rc-skeleton" style="height: 200px"></span>
+    </div>
+  } @else if (store.error(); as message) {
+    <div class="rc-panel">
+      <div class="rc-empty" role="alert">
+        <h3>Analytics unavailable</h3>
+        <p>{{ message }}</p>
+        <button type="button" class="rc-btn" (click)="store.load()">Try again</button>
+      </div>
+    </div>
+  } @else if (emptyJob) {
+    <div class="rc-panel">
+      <div class="rc-empty">
+        <h3>No candidate activity yet</h3>
+        <p>
+          Analytics for this job appear once candidates apply and take their assessments in the
+          selected period.
+        </p>
+      </div>
+    </div>
+  } @else {
+    @if (store.overview(); as overview) {
+      <aia-kpi-grid [overview]="overview" />
+    }
+
+    <div class="jana__grid">
+      @if (store.funnel(); as funnel) {
+        <aia-funnel-chart class="jana__span2" [funnel]="funnel" />
+      }
+      @if (store.decisions(); as decisions) {
+        <aia-decision-distribution [decisions]="decisions" />
+      }
+      @if (store.scores(); as scores) {
+        <aia-score-distribution class="jana__span2" [scores]="scores" />
+      }
+      @if (store.skills(); as skills) {
+        <aia-skill-analytics [skills]="skills" />
+      }
+    </div>
+
+    <div class="jana__activity">
+      <aia-activity-feed [items]="store.activity()" />
+    </div>
+  }
+</div>

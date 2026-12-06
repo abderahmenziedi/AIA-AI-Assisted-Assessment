@@ -1,0 +1,38 @@
+<section class="skills rc-panel" aria-labelledby="skills-title">
+  <h3 id="skills-title" class="skills__title">Skill performance</h3>
+  <p class="skills__sr">{{ summary() }}</p>
+
+  @if (rows().length === 0) {
+    <p class="skills__empty">No evaluated skills in this period.</p>
+  } @else {
+    <ul class="skills__list">
+      @for (row of rows(); track row.slug) {
+        <li class="skills__row">
+          <span class="skills__name">{{ row.name }}</span>
+          <span class="skills__track" aria-hidden="true">
+            <span class="skills__bar" [style.width.%]="row.averagePercent ?? 0"></span>
+          </span>
+          <span class="skills__value">
+            {{ row.averagePercent | number: '1.0-1' }}%
+            <span class="skills__count">{{ row.evaluatedCount }} evaluated</span>
+          </span>
+        </li>
+      }
+    </ul>
+
+    @if (attention().length > 0) {
+      <h4 class="skills__attention-title">
+        Lower average performance
+        <span class="skills__threshold">below {{ threshold }}%</span>
+      </h4>
+      <ul class="skills__attention">
+        @for (row of attention(); track row.slug) {
+          <li>
+            <span>{{ row.name }}</span>
+            <strong>{{ row.averagePercent | number: '1.0-1' }}%</strong>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

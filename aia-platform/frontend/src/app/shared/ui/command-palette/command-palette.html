@@ -1,0 +1,78 @@
+@if (isOpen()) {
+  <div class="palette__backdrop" (click)="close()" aria-hidden="true"></div>
+  <div
+    class="palette"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Search AIA"
+    (keydown)="onListKeydown($event)"
+  >
+    <div class="palette__search">
+      <aia-icon name="search" [size]="16" />
+      <input
+        #searchInput
+        class="palette__input"
+        type="text"
+        placeholder="Search pages, jobs, candidates, questions…"
+        aria-label="Search pages and records"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="palette-options"
+        [attr.aria-activedescendant]="'palette-option-' + activeIndex()"
+        [value]="query()"
+        (input)="onInput(searchInput.value)"
+      />
+      <kbd class="palette__kbd">Esc</kbd>
+    </div>
+
+    <div class="palette__results" id="palette-options" role="listbox" aria-label="Commands">
+      @for (group of groups(); track group.label) {
+        <div class="palette__section" role="presentation">{{ group.label }}</div>
+        @for (command of group.commands; track command.id) {
+          <button
+            type="button"
+            class="palette__option"
+            role="option"
+            [id]="'palette-option-' + indexOf(command)"
+            [class.palette__option--active]="indexOf(command) === activeIndex()"
+            [attr.aria-selected]="indexOf(command) === activeIndex()"
+            (click)="execute(command)"
+            (mousemove)="activeIndex.set(indexOf(command))"
+            tabindex="-1"
+          >
+            <aia-icon [name]="command.icon" [size]="15" />
+            <span class="palette__option-text">
+              <span class="palette__option-label">{{ command.label }}</span>
+              @if (command.detail) {
+                <span class="palette__option-detail">{{ command.detail }}</span>
+              }
+            </span>
+            @if (command.badge) {
+              <span class="palette__option-badge">{{ command.badge }}</span>
+            } @else if (command.section === 'Navigate') {
+              <span class="palette__option-hint">Jump to</span>
+            }
+          </button>
+        }
+      } @empty {
+        @if (searching()) {
+          <p class="palette__empty">Searching…</p>
+        } @else if (query().trim().length >= 2) {
+          <p class="palette__empty">
+            No matches for “{{ query().trim() }}”. Try a different term.
+          </p>
+        } @else {
+          <p class="palette__empty">
+            Type two or more characters to search your jobs, candidates, questions and skills,
+            or pick a page below.
+          </p>
+        }
+      }
+    </div>
+
+    <div class="palette__footer">
+      <span><kbd class="palette__kbd">↑</kbd> <kbd class="palette__kbd">↓</kbd> navigate</span>
+      <span><kbd class="palette__kbd">↵</kbd> select</span>
+    </div>
+  </div>
+}

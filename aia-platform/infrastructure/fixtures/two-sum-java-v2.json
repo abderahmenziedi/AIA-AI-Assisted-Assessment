@@ -1,0 +1,10 @@
+{
+  "format": "aia-tests-v1",
+  "cases": [
+    { "name": "example: 2 + 7 = 9", "hidden": false, "stdin": "4\n2 7 11 15\n9\n", "expectedStdout": "0 1\n" },
+    { "name": "pair is not the first two values", "hidden": false, "stdin": "3\n3 2 4\n6\n", "expectedStdout": "1 2\n" },
+    { "name": "duplicate values", "hidden": true, "stdin": "2\n3 3\n6\n", "expectedStdout": "0 1\n" },
+    { "name": "larger array", "hidden": true, "stdin": "5\n1 5 3 8 4\n12\n", "expectedStdout": "3 4\n" },
+    { "name": "negative numbers", "hidden": true, "stdin": "5\n-1 -2 -3 -4 -5\n-8\n", "expectedStdout": "2 4\n" }
+  ]
+}

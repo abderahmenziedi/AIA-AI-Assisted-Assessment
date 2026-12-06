@@ -1,0 +1,25 @@
+<dl class="kpi" aria-label="Key metrics of the selected period">
+  @for (kpi of kpis(); track kpi.label) {
+    <div class="kpi__card rc-panel">
+      <dt class="kpi__label">{{ kpi.label }}</dt>
+      <dd class="kpi__value" [class.kpi__value--empty]="kpi.value === '—'">
+        {{ kpi.value }}
+        @if (kpi.trend !== null) {
+          <span
+            class="kpi__trend"
+            [class.kpi__trend--up]="kpi.trend > 0"
+            [class.kpi__trend--down]="kpi.trend < 0"
+          >
+            {{ kpi.trend > 0 ? '▲' : kpi.trend < 0 ? '▼' : '' }}
+            {{ kpi.trend | number: '1.0-1' }}%
+            <span class="kpi__sr">vs previous period</span>
+          </span>
+        }
+      </dd>
+      @if (kpi.context) {
+        <dd class="kpi__context">{{ kpi.context }}</dd>
+      }
+      <dd class="kpi__sr">{{ kpi.srText }}</dd>
+    </div>
+  }
+</dl>

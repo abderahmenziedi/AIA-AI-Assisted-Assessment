@@ -1,0 +1,120 @@
+# Production profile: every value MUST come from the environment / secret
+# manager — no defaults, fail fast on missing configuration.
+server:
+  # Container platforms (Render, Heroku, Fly) inject the listen port as PORT.
+  # SERVER_PORT keeps precedence so docker-compose stays authoritative locally.
+  port: ${SERVER_PORT:${PORT:8080}}
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      # Azure Cache for Redis requires the access key and TLS (port 6380).
+      # Kept optional rather than fail-fast so a self-hosted Redis (the
+      # compose container on a single VM) deploys with no code change.
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL_ENABLED:false}
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    port: ${RABBITMQ_PORT}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+    # Default vhost is "/"; managed brokers may hand out a per-instance vhost.
+    virtual-host: ${RABBITMQ_VHOST:/}
+    # Managed brokers are TLS-only (typically on 5671). Set to false only for a
+    # plaintext production broker on 5672.
+    ssl:
+      enabled: ${RABBITMQ_SSL_ENABLED:true}
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  # API docs are not exposed publicly in production.
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
+aia:
+  # No default: invitation links must point at the real public frontend.
+  public-base-url: ${AIA_PUBLIC_BASE_URL}
+  invitations:
+    # Raw invitation links are never written to production logs.
+    log-links: false
+    reminder:
+      enabled: ${INVITATION_REMINDERS_ENABLED:false}
+      max: ${INVITATION_REMINDER_MAX:2}
+      first-after-hours: ${INVITATION_REMINDER_FIRST_AFTER_HOURS:24}
+      interval-hours: ${INVITATION_REMINDER_INTERVAL_HOURS:24}
+      scan-delay-ms: ${INVITATION_REMINDER_SCAN_MS:3600000}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  security:
+    jwt:
+      # No default: production fails fast without a strong secret.
+      secret: ${JWT_SECRET}
+      issuer: ${JWT_ISSUER}
+      audience: ${JWT_AUDIENCE}
+      access-token-ttl: ${JWT_ACCESS_TTL:15m}
+    refresh:
+      ttl: ${REFRESH_TOKEN_TTL:14d}
+      cookie-name: aia_refresh
+      # HTTPS-only refresh cookie in production, always.
+      cookie-secure: true
+      cookie-path: /api/v1/auth
+      # None by default because the SPA and the API usually live on different
+      # origins in production (e.g. Vercel + Azure), and a Strict cookie is
+      # never attached to a cross-site request. Browsers only accept None
+      # together with Secure, which is forced above. Override with Strict when
+      # a reverse proxy serves both from one origin.
+      cookie-same-site: ${AUTH_COOKIE_SAME_SITE:None}
+    # SSO stays OFF in production unless explicitly enabled AND provided with
+    # real OAuth2 client credentials from the secret manager.
+    sso:
+      enabled: ${SSO_ENABLED:false}
+      # Defaults to the public frontend's callback path, derived from the
+      # (required) public base URL. Without this default the raw placeholder
+      # string "${...}" was passed through and
+      # SsoAuthenticationFailureHandler rejected it as an invalid redirect URL,
+      # crashing startup even when SSO was disabled.
+      frontend-redirect-uri: ${SSO_FRONTEND_REDIRECT_URI:${AIA_PUBLIC_BASE_URL}/auth/sso-callback}
+      google:
+        client-id: ${SSO_GOOGLE_CLIENT_ID:}
+        client-secret: ${SSO_GOOGLE_CLIENT_SECRET:}
+      microsoft:
+        client-id: ${SSO_MICROSOFT_CLIENT_ID:}
+        client-secret: ${SSO_MICROSOFT_CLIENT_SECRET:}
+        tenant: ${SSO_MICROSOFT_TENANT:common}
+  storage:
+    endpoint: ${S3_ENDPOINT}
+    access-key: ${S3_ACCESS_KEY}
+    secret-key: ${S3_SECRET_KEY}
+    region: ${S3_REGION}
+  # AI assistance stays OFF in production unless explicitly enabled with a
+  # key from the secret manager. No defaults, fail fast when enabled
+  # without a key.
+  llm:
+    enabled: ${GROQ_ENABLED:false}
+    api-key: ${GROQ_API_KEY:}
+    model: ${GROQ_MODEL:qwen/qwen3.8-27b}
+    base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+  # Email layer syncs with the mail blocks above: enabling it in production
+  # REQUIRES a real SMTP_HOST/SMTP_USERNAME/SMTP_PASSWORD from the secret
+  # manager (fail fast when enabled without them).
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM}
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
+    auth: ${SMTP_AUTH:true}
+    starttls: ${SMTP_STARTTLS:true}

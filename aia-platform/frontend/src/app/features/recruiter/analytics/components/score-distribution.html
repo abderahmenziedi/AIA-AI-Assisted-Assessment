@@ -1,0 +1,65 @@
+<section class="scores rc-panel" aria-labelledby="scores-title">
+  <div class="scores__header">
+    <h3 id="scores-title" class="scores__title">Score distribution</h3>
+    @if (hasData()) {
+      <p class="scores__average">
+        Average
+        <strong>{{ scores().averageScore | number: '1.0-1' }}</strong>
+        <span class="scores__meta">
+          {{ scores().evaluatedApplications }} evaluated · latest completed evaluation per
+          candidate
+        </span>
+      </p>
+    }
+  </div>
+
+  @if (!hasData()) {
+    <p class="scores__empty">No evaluated assessments in this period.</p>
+  } @else {
+    <p class="scores__sr">Candidates per score range — {{ distributionText() }}.</p>
+    <div class="scores__chart" aria-hidden="true">
+      @for (bar of bars(); track bar.label) {
+        <div class="scores__col">
+          <span class="scores__count">{{ bar.count }}</span>
+          <span class="scores__track">
+            <span class="scores__bar" [style.height.%]="bar.heightPercent"></span>
+          </span>
+          <span class="scores__bucket">{{ bar.label }}</span>
+        </div>
+      }
+    </div>
+
+    @if (trendGeometry(); as geometry) {
+      <h4 class="scores__trend-title">Weekly average</h4>
+      <p class="scores__sr">{{ trendText() }}</p>
+      <svg
+        class="scores__trend"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        role="img"
+        [attr.aria-label]="trendText()"
+      >
+        <polyline
+          [attr.points]="geometry.points"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          vector-effect="non-scaling-stroke"
+        />
+        @for (marker of geometry.markers; track marker.point.weekStart) {
+          <circle [attr.cx]="marker.x" [attr.cy]="marker.y" r="1.8">
+            <title>
+              Week of {{ marker.point.weekStart | date: 'd MMM' }} —
+              {{ marker.point.averageScore | number: '1.0-1' }} ({{ marker.point.count }}
+              evaluated)
+            </title>
+          </circle>
+        }
+      </svg>
+      <div class="scores__trend-legend" aria-hidden="true">
+        <span>{{ scores().trend[0].weekStart | date: 'd MMM' }}</span>
+        <span>{{ scores().trend[scores().trend.length - 1].weekStart | date: 'd MMM' }}</span>
+      </div>
+    }
+  }
+</section>

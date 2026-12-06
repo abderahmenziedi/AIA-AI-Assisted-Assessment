@@ -1,0 +1,218 @@
+# =============================================================================
+# AIA API — base configuration (all profiles).
+# Values come from environment variables with LOCAL DEV defaults only.
+# Production (application-prod.yml) requires the variables with no defaults.
+# =============================================================================
+spring:
+  application:
+    name: aia-api
+  profiles:
+    default: local
+  autoconfigure:
+    exclude:
+      # Authentication is JWT-based (no UserDetailsService); prevents the
+      # auto-generated in-memory user + startup password noise.
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:mysql://localhost:3306/aia}
+    username: ${DATABASE_USERNAME:aia}
+    password: ${DATABASE_PASSWORD:aia_local_only}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema; Hibernate only validates it.
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # Azure Cache for Redis (and every managed Redis) issues an access key and
+      # terminates TLS on 6380. Both stay optional so the passwordless local
+      # container is unaffected: an empty password means "no AUTH".
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL_ENABLED:false}
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:aia}
+    password: ${RABBITMQ_PASSWORD:aia_local_only}
+    # Managed brokers expose TLS on 5671 and require this to be on; pointing
+    # the port at 5671 without it fails the handshake. Off by default so the
+    # plaintext local broker on 5672 keeps working.
+    virtual-host: ${RABBITMQ_VHOST:/}
+    ssl:
+      enabled: ${RABBITMQ_SSL_ENABLED:false}
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui
+
+aia:
+  # Base URL of the candidate-facing frontend; invitation links are built
+  # as {public-base-url}/candidate/invitations/{token}. LOCAL DEV default
+  # only — application-prod.yml requires AIA_PUBLIC_BASE_URL explicitly.
+  public-base-url: ${AIA_PUBLIC_BASE_URL:http://localhost:4200}
+  invitations:
+    # When true (local development ONLY) the log delivery adapter writes
+    # the full invitation link. Never enable in production: links carry
+    # the raw single-use token.
+    log-links: false
+    # Relance (reminder) sweep. Follows resend policy A: each reminder
+    # replaces the unopened invitation with a fresh single-use token, so
+    # every relance mails a working link. No-op unless MAIL_ENABLED=true.
+    reminder:
+      enabled: ${INVITATION_REMINDERS_ENABLED:false}
+      max: ${INVITATION_REMINDER_MAX:2}
+      first-after-hours: ${INVITATION_REMINDER_FIRST_AFTER_HOURS:24}
+      interval-hours: ${INVITATION_REMINDER_INTERVAL_HOURS:24}
+      scan-delay-ms: ${INVITATION_REMINDER_SCAN_MS:3600000}
+  cors:
+    # Comma-separated exact origins (no wildcards).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  security:
+    jwt:
+      # LOCAL DEV default only. application-prod.yml requires JWT_SECRET
+      # from the environment with no fallback. Min. 32 bytes (HS256).
+      secret: ${JWT_SECRET:aia-local-dev-jwt-secret-not-for-production-0123456789}
+      issuer: ${JWT_ISSUER:aia}
+      audience: ${JWT_AUDIENCE:aia-api}
+      access-token-ttl: ${JWT_ACCESS_TTL:15m}
+    refresh:
+      ttl: ${REFRESH_TOKEN_TTL:14d}
+      cookie-name: aia_refresh
+      # Local development runs over plain HTTP; prod forces true.
+      cookie-secure: ${AUTH_COOKIE_SECURE:false}
+      cookie-path: /api/v1/auth
+      # Same-origin locally, so Strict is both sufficient and safest.
+      cookie-same-site: ${AUTH_COOKIE_SAME_SITE:Strict}
+    password:
+      min-length: ${PASSWORD_MIN_LENGTH:10}
+      max-length: 128
+      require-letter: true
+      require-digit: true
+    # SSO sign-in (B4). DISABLED by default; a provider is registered only
+    # when SSO_ENABLED=true AND its client-id/client-secret are present
+    # (credentials ALWAYS come from the environment, never committed).
+    sso:
+      enabled: ${SSO_ENABLED:false}
+      # SPA route that resumes the session after the OAuth2 redirect.
+      frontend-redirect-uri: ${SSO_FRONTEND_REDIRECT_URI:http://localhost:4200/auth/sso-callback}
+      google:
+        client-id: ${SSO_GOOGLE_CLIENT_ID:}
+        client-secret: ${SSO_GOOGLE_CLIENT_SECRET:}
+      microsoft:
+        client-id: ${SSO_MICROSOFT_CLIENT_ID:}
+        client-secret: ${SSO_MICROSOFT_CLIENT_SECRET:}
+        tenant: ${SSO_MICROSOFT_TENANT:common}
+    rate-limit:
+      enabled: true
+      login-ip:
+        limit: ${RATE_LIMIT_LOGIN_IP:10}
+        window: 15m
+      login-email:
+        limit: ${RATE_LIMIT_LOGIN_EMAIL:5}
+        window: 15m
+      register-ip:
+        limit: ${RATE_LIMIT_REGISTER_IP:10}
+        window: 1h
+      refresh-ip:
+        limit: ${RATE_LIMIT_REFRESH_IP:60}
+        window: 15m
+      # Public invitation surface (unauthenticated, brute-forceable) —
+      # strict per-IP limits; resend is per recruiter account.
+      invitation-lookup-ip:
+        limit: ${RATE_LIMIT_INVITATION_LOOKUP_IP:60}
+        window: 15m
+      invitation-accept-ip:
+        limit: ${RATE_LIMIT_INVITATION_ACCEPT_IP:15}
+        window: 15m
+      invitation-resend-user:
+        limit: ${RATE_LIMIT_INVITATION_RESEND_USER:30}
+        window: 1h
+      # Candidate session runtime: only the state lookup is IP-limited
+      # (generous — reloads/transitions refetch state). Mutations require
+      # the valid 256-bit token and are deliberately not IP-limited so a
+      # shared NAT can never break a running assessment.
+      session-lookup-ip:
+        limit: ${RATE_LIMIT_SESSION_LOOKUP_IP:240}
+        window: 15m
+      # AI assistance (P12): per-recruiter cap bounding paid upstream cost.
+      ai-assist-user:
+        limit: ${RATE_LIMIT_AI_ASSIST_USER:30}
+        window: 1h
+  # Secure code execution policy (P8). All values are server-authoritative;
+  # question-level limits are clamped to the max-* ceilings.
+  execution:
+    default-time-limit-sec: ${EXECUTION_DEFAULT_TIME_LIMIT:10}
+    max-time-limit-sec: ${EXECUTION_MAX_TIME_LIMIT:30}
+    default-memory-limit-mb: ${EXECUTION_DEFAULT_MEMORY_LIMIT:256}
+    max-memory-limit-mb: ${EXECUTION_MAX_MEMORY_LIMIT:512}
+    cooldown-sec: ${EXECUTION_COOLDOWN_SEC:5}
+    max-runs-per-question: ${EXECUTION_MAX_RUNS_PER_QUESTION:20}
+    stuck-run-ttl-sec: ${EXECUTION_STUCK_RUN_TTL_SEC:300}
+    # Languages the deployed runner executes (one sandbox image each).
+    supported-languages: ${EXECUTION_SUPPORTED_LANGUAGES:PYTHON,JAVASCRIPT,JAVA}
+  storage:
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    access-key: ${S3_ACCESS_KEY:aia_minio}
+    secret-key: ${S3_SECRET_KEY:aia_local_only}
+    region: ${S3_REGION:us-east-1}
+    health-enabled: true
+    buckets:
+      uploads: aia-uploads
+      code: aia-code
+      replays: aia-replays
+      reports: aia-reports
+  # Optional AI assistance layer (phase P12). DISABLED by default: the
+  # deterministic pipeline never depends on it. The API key is read from
+  # the environment only — never hardcoded, never logged, never exposed
+  # through the API (the status endpoint reports enabled + model only).
+  llm:
+    enabled: ${GROQ_ENABLED:false}
+    api-key: ${GROQ_API_KEY:}
+    model: ${GROQ_MODEL:qwen/qwen3.8-27b}
+    base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+    connect-timeout-ms: ${GROQ_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${GROQ_READ_TIMEOUT_MS:25000}
+    max-tokens: ${GROQ_MAX_TOKENS:1200}
+    temperature: ${GROQ_TEMPERATURE:0.2}
+  # Email layer (B3). Master switch for SMTP invitation delivery; hosts the
+  # SMTP connection settings this app uses (self-contained, no reliance on
+  # Boot's mail auto-config). DISABLED by default — invitations fall back
+  # to log-only delivery (see aia.invitations.log-links).
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@acadelys.local}
+    # Credentials come from the environment only (see .env.example). No
+    # defaults: a blank username/password simply leaves delivery disabled.
+    host: ${SMTP_HOST:smtp-relay.brevo.com}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    auth: ${SMTP_AUTH:true}
+    starttls: ${SMTP_STARTTLS:true}

@@ -1,0 +1,110 @@
+.tpl-page {
+  max-width: 920px;
+}
+
+.tpl-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-4);
+  padding: var(--aia-space-5);
+}
+
+.tpl-name {
+  font-weight: 550;
+}
+
+.tpl-description {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tpl-table__actions-col {
+  width: 220px;
+}
+
+.tpl-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tpl-confirm {
+  display: inline-flex;
+  gap: var(--aia-space-2);
+}
+
+.tpl-row--expanded {
+  background: var(--aia-accent-subtle);
+}
+
+.tpl-detail-row td {
+  padding: var(--aia-space-3) var(--aia-space-4) var(--aia-space-4);
+  background: var(--aia-bg);
+  cursor: default;
+}
+
+.tpl-detail__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-3);
+  padding: var(--aia-space-2) 0;
+}
+
+.tpl-detail__error {
+  display: flex;
+  align-items: center;
+  gap: var(--aia-space-3);
+  color: var(--aia-negative);
+  font-size: var(--aia-text-sm);
+}
+
+.tpl-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: tpl-step;
+}
+
+.tpl-step {
+  display: flex;
+  align-items: center;
+  gap: var(--aia-space-3);
+  padding: var(--aia-space-2) var(--aia-space-3);
+  background: var(--aia-surface);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-md);
+  font-size: var(--aia-text-sm);
+  counter-increment: tpl-step;
+
+  &::before {
+    content: counter(tpl-step);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--aia-accent-subtle);
+    color: var(--aia-accent);
+    font-size: var(--aia-text-xs);
+    font-weight: 600;
+  }
+}
+
+.tpl-step__title {
+  flex: 1 1 auto;
+  font-weight: 550;
+}
+
+.cdk-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

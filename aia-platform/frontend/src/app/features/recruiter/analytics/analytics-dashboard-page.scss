@@ -1,0 +1,64 @@
+.ana {
+  max-width: 1180px;
+}
+
+.ana__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--aia-space-3);
+  margin-bottom: var(--aia-space-4);
+}
+
+.ana__filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-1);
+
+  span {
+    font-size: var(--aia-text-xs);
+    font-weight: 550;
+    color: var(--aia-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.ana__reset {
+  height: 36px;
+}
+
+.ana__period {
+  margin: 0 0 var(--aia-space-4);
+  font-size: var(--aia-text-xs);
+}
+
+.ana__grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--aia-space-4);
+  margin-top: var(--aia-space-4);
+  align-items: start;
+}
+
+.ana__span2 {
+  min-width: 0;
+}
+
+.ana__skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-4);
+}
+
+.ana__skeleton-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--aia-space-3);
+}
+
+@media (max-width: 920px) {
+  .ana__grid {
+    grid-template-columns: 1fr;
+  }
+}

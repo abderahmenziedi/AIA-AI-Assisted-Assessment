@@ -1,0 +1,30 @@
+<div class="collab-editor">
+  <div class="collab-editor__toolbar">
+    <label class="collab-editor__lang">
+      Language
+      <select [(ngModel)]="language" (ngModelChange)="changeLanguage()">
+        @for (lang of languages; track lang.value) {
+          <option [ngValue]="lang.value">{{ lang.label }}</option>
+        }
+      </select>
+    </label>
+    <span class="collab-editor__hint">shared document &mdash; edits stay in sync live</span>
+  </div>
+
+  <div class="collab-editor__body">
+    <div #host class="collab-editor__host" role="textbox" aria-multiline="true"
+         aria-label="Shared collaborative code editor for the live interview"></div>
+
+    @if (loading()) {
+      <div class="collab-editor__overlay">
+        <div class="collab-editor__spinner"></div>
+        <p>Loading shared document...</p>
+      </div>
+    } @else if (error()) {
+      <div class="collab-editor__overlay">
+        <p class="collab-editor__error-text">{{ error() }}</p>
+        <button type="button" class="rc-btn rc-btn--primary" (click)="retry()">Retry</button>
+      </div>
+    }
+  </div>
+</div>

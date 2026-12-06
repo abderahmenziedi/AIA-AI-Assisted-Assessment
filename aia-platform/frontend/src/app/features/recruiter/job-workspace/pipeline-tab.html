@@ -1,0 +1,566 @@
+@if (loading()) {
+  <div class="pipeline__skeletons" aria-hidden="true">
+    <span class="rc-skeleton" style="width: 260px; height: 20px"></span>
+    <span class="rc-skeleton" style="width: 100%; height: 64px"></span>
+    <span class="rc-skeleton" style="width: 100%; height: 64px"></span>
+  </div>
+} @else if (error(); as message) {
+  <div class="rc-panel">
+    <div class="rc-empty" role="alert">
+      <h3>Pipeline unavailable</h3>
+      <p>{{ message }}</p>
+      <button type="button" class="rc-btn" (click)="load()">Retry</button>
+    </div>
+  </div>
+} @else if (!pipeline()) {
+  <!-- No pipeline yet: creation panel -->
+  <div class="rc-panel pipeline__create">
+    <div class="rc-empty">
+      <h3>Design the interview pipeline</h3>
+      <p>
+        Define the ordered steps every candidate goes through — screening, tests, live interviews.
+        The pipeline is versioned: candidates are always assessed against the exact version that
+        was active when they started.
+      </p>
+    </div>
+    <div class="pipeline__create-form">
+      <div class="rc-field">
+        <label for="pipeline-name">Pipeline name</label>
+        <input
+          id="pipeline-name"
+          class="rc-input"
+          type="text"
+          placeholder="e.g. Backend hiring flow"
+          [ngModel]="newPipelineName()"
+          (ngModelChange)="newPipelineName.set($event)"
+        />
+      </div>
+      @if (templates().length > 0) {
+        <div class="rc-field">
+          <label for="pipeline-template">Start from a template</label>
+          <select
+            id="pipeline-template"
+            class="rc-select"
+            [ngModel]="selectedTemplateId()"
+            (ngModelChange)="selectedTemplateId.set($event)"
+          >
+            <option value="">Blank pipeline</option>
+            @for (template of templates(); track template.id) {
+              <option [value]="template.id">
+                {{ template.name }} ({{ template.stepCount }} steps)
+              </option>
+            }
+          </select>
+        </div>
+      }
+      <button
+        type="button"
+        class="rc-btn rc-btn--primary"
+        id="create-pipeline"
+        [disabled]="newPipelineName().trim().length < 3 || busy() || jobArchived()"
+        [attr.title]="
+          newPipelineName().trim().length < 3
+            ? 'Enter a pipeline name (at least 3 characters) to create it.'
+            : null
+        "
+        (click)="createPipeline()"
+      >
+        {{ busy() ? 'Creating…' : 'Create pipeline' }}
+      </button>
+      @if (newPipelineName().trim().length < 3) {
+        <p class="pipeline__create-hint rc-muted">
+          Name the pipeline (at least 3 characters) to create it — start blank or from a template.
+        </p>
+      }
+    </div>
+  </div>
+} @else if (pipeline(); as currentPipeline) {
+  <div class="pipeline">
+    <header class="pipeline__header">
+      <div>
+        <h2 class="pipeline__name">{{ currentPipeline.name }}</h2>
+        <div class="pipeline__badges">
+          @if (currentPipeline.activeVersionNo; as activeNo) {
+            <span class="rc-badge rc-badge--active-version">Active · v{{ activeNo }}</span>
+          }
+          @if (currentPipeline.draftVersionNo; as draftNo) {
+            <span class="rc-badge rc-badge--draft">Draft · v{{ draftNo }}</span>
+          }
+          @if (!currentPipeline.activeVersionNo && !currentPipeline.draftVersionNo) {
+            <span class="rc-badge">No versions</span>
+          }
+        </div>
+      </div>
+      @if (steps().length > 0 && canEdit()) {
+        <div class="pipeline__header-actions">
+          @if (templateFormOpen()) {
+            <span class="pipeline__template-form">
+              <input
+                class="rc-input"
+                type="text"
+                placeholder="Template name"
+                aria-label="Template name"
+                [ngModel]="templateName()"
+                (ngModelChange)="templateName.set($event)"
+              />
+              <input
+                class="rc-input"
+                type="text"
+                placeholder="Description (optional)"
+                aria-label="Template description"
+                [ngModel]="templateDescription()"
+                (ngModelChange)="templateDescription.set($event)"
+              />
+              <button
+                type="button"
+                class="rc-btn rc-btn--sm"
+                [disabled]="templateName().trim().length < 3 || busy()"
+                (click)="saveAsTemplate()"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                class="rc-btn rc-btn--sm rc-btn--ghost"
+                (click)="templateFormOpen.set(false)"
+              >
+                Cancel
+              </button>
+            </span>
+          } @else {
+            <button
+              type="button"
+              class="rc-btn rc-btn--ghost rc-btn--sm"
+              (click)="templateFormOpen.set(true)"
+            >
+              Save as template
+            </button>
+          }
+        </div>
+      }
+    </header>
+
+    @if (jobArchived()) {
+      <div class="rc-notice" role="status">
+        The job is archived — its pipeline is read-only until the job is restored.
+      </div>
+    } @else if (active() && (draft() || dirty())) {
+      <div class="rc-notice" role="status">
+        You are editing a draft. Version {{ currentPipeline.activeVersionNo }} stays active for
+        new candidates until you activate the draft.
+      </div>
+    }
+
+    @if (activationErrors().length > 0) {
+      <div class="rc-form-error" role="alert">
+        <strong>The pipeline cannot be activated yet:</strong>
+        <ul class="pipeline__error-list">
+          @for (message of activationErrors(); track message) {
+            <li>{{ message }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <!-- Step editor -->
+    <div class="rc-panel pipeline__editor">
+      @if (steps().length === 0) {
+        <div class="rc-empty">
+          <h3>No steps yet</h3>
+          <p>Add the first step of the interview flow — for example a screening or a test.</p>
+        </div>
+      } @else {
+        <ol class="pipeline__steps">
+          @for (step of steps(); track step.key; let index = $index, last = $last) {
+            <li class="pipeline__step">
+              <span class="pipeline__step-index" aria-hidden="true">{{ index + 1 }}</span>
+              <div class="pipeline__step-fields">
+                <select
+                  class="rc-select"
+                  [attr.aria-label]="'Type of step ' + (index + 1)"
+                  [disabled]="!canEdit()"
+                  [ngModel]="step.type"
+                  (ngModelChange)="onStepTypeChange(step, $event)"
+                >
+                  @for (type of stepTypes; track type) {
+                    <option [value]="type">{{ stepTypeLabels[type] }}</option>
+                  }
+                </select>
+                <input
+                  class="rc-input pipeline__step-title"
+                  type="text"
+                  placeholder="Step title"
+                  [attr.aria-label]="'Title of step ' + (index + 1)"
+                  [attr.aria-invalid]="step.title.trim().length === 0"
+                  [disabled]="!canEdit()"
+                  [ngModel]="step.title"
+                  (ngModelChange)="step.title = $event; markDirty()"
+                />
+                <span class="pipeline__duration">
+                  <input
+                    class="rc-input pipeline__duration-input"
+                    type="number"
+                    min="1"
+                    max="480"
+                    [attr.aria-label]="'Duration of step ' + (index + 1) + ' in minutes'"
+                    [disabled]="!canEdit()"
+                    [ngModel]="step.durationMin"
+                    (ngModelChange)="step.durationMin = $event; markDirty()"
+                  />
+                  <span class="rc-muted">min</span>
+                </span>
+              </div>
+              @if (canEdit()) {
+                <span class="pipeline__step-actions">
+                  <button
+                    type="button"
+                    class="rc-btn rc-btn--ghost rc-btn--sm"
+                    [disabled]="index === 0"
+                    (click)="moveStep(index, -1)"
+                    [attr.aria-label]="'Move step ' + (index + 1) + ' up'"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    class="rc-btn rc-btn--ghost rc-btn--sm"
+                    [disabled]="last"
+                    (click)="moveStep(index, 1)"
+                    [attr.aria-label]="'Move step ' + (index + 1) + ' down'"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    class="rc-btn rc-btn--ghost rc-btn--sm pipeline__remove"
+                    (click)="removeStep(index)"
+                    [attr.aria-label]="'Remove step ' + (index + 1)"
+                  >
+                    ✕
+                  </button>
+                </span>
+              }
+
+              <!-- Question selection (assessment steps only) -->
+              @if (isQuestionStep(step)) {
+                <div class="pipeline__questions">
+                  <button
+                    type="button"
+                    class="pipeline__questions-toggle"
+                    [attr.aria-expanded]="questionPanelKey() === step.key"
+                    (click)="toggleQuestionPanel(step)"
+                  >
+                    <span
+                      class="pipeline__questions-summary"
+                      [class.rc-muted]="!step.selection || step.selection.questions.length === 0"
+                    >
+                      {{ selectionSummary(step) }}
+                    </span>
+                    <span class="pipeline__questions-chevron" aria-hidden="true">
+                      {{ questionPanelKey() === step.key ? '▴' : '▾' }}
+                    </span>
+                  </button>
+
+                  @if (questionPanelKey() === step.key && step.selection; as selection) {
+                    <div class="pipeline__questions-panel">
+                      @if (canEdit()) {
+                        <div class="pipeline__questions-config">
+                          <label class="pipeline__mode-option">
+                            <input
+                              type="radio"
+                              [name]="'sel-mode-' + step.key"
+                              value="FIXED"
+                              [checked]="selection.mode === 'FIXED'"
+                              (change)="setSelectionMode(step, 'FIXED')"
+                            />
+                            Fixed questions
+                          </label>
+                          <label class="pipeline__mode-option">
+                            <input
+                              type="radio"
+                              [name]="'sel-mode-' + step.key"
+                              value="POOL"
+                              [checked]="selection.mode === 'POOL'"
+                              (change)="setSelectionMode(step, 'POOL')"
+                            />
+                            Question pool
+                          </label>
+                          @if (selection.mode === 'POOL') {
+                            <span class="pipeline__pool-size">
+                              <label [attr.for]="'pool-size-' + step.key">draw</label>
+                              <input
+                                [id]="'pool-size-' + step.key"
+                                class="rc-input pipeline__pool-input"
+                                type="number"
+                                min="1"
+                                [max]="selection.questions.length"
+                                [ngModel]="selection.poolSize"
+                                (ngModelChange)="setPoolSize(step, $event === '' || $event === null ? null : +$event)"
+                              />
+                              <span class="rc-muted">of {{ selection.questions.length }}</span>
+                            </span>
+                          }
+                        </div>
+                        @if (!selectionValid(step)) {
+                          <p class="rc-field__error">
+                            The pool size must be between 1 and the number of selected questions.
+                          </p>
+                        }
+                      }
+
+                      @if (selection.questions.length === 0) {
+                        <p class="pipeline__questions-empty rc-muted">
+                          No questions yet. Browse the bank to attach published questions —
+                          their exact version is pinned when the draft is saved.
+                        </p>
+                      } @else {
+                        <ol class="pipeline__question-list">
+                          @for (question of selection.questions; track question.questionId; let qIndex = $index, qLast = $last) {
+                            <li class="pipeline__question">
+                              <span class="pipeline__question-title">
+                                {{ question.title }}
+                                @if (question.archived) {
+                                  <span class="rc-badge rc-badge--archived">Archived</span>
+                                }
+                              </span>
+                              <span class="rc-tag">{{ questionTypeLabels[question.type] }}</span>
+                              <span class="rc-muted">{{ difficultyLabels[question.difficulty] }}</span>
+                              <span class="pipeline__question-version rc-muted">
+                                {{ question.versionNo !== null ? 'v' + question.versionNo + ' pinned' : 'pins on save' }}
+                              </span>
+                              @if (canEdit()) {
+                                <span class="pipeline__question-actions">
+                                  @if (selection.mode === 'FIXED') {
+                                    <button
+                                      type="button"
+                                      class="rc-btn rc-btn--ghost rc-btn--sm"
+                                      [disabled]="qIndex === 0"
+                                      (click)="moveQuestion(step, qIndex, -1)"
+                                      [attr.aria-label]="'Move question ' + (qIndex + 1) + ' up'"
+                                    >
+                                      ↑
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="rc-btn rc-btn--ghost rc-btn--sm"
+                                      [disabled]="qLast"
+                                      (click)="moveQuestion(step, qIndex, 1)"
+                                      [attr.aria-label]="'Move question ' + (qIndex + 1) + ' down'"
+                                    >
+                                      ↓
+                                    </button>
+                                  }
+                                  <button
+                                    type="button"
+                                    class="rc-btn rc-btn--ghost rc-btn--sm pipeline__remove"
+                                    (click)="removeQuestion(step, qIndex)"
+                                    [attr.aria-label]="'Remove question ' + (qIndex + 1)"
+                                  >
+                                    ✕
+                                  </button>
+                                </span>
+                              }
+                            </li>
+                          }
+                        </ol>
+                      }
+
+                      @if (canEdit()) {
+                        @if (!pickerOpen()) {
+                          <button type="button" class="rc-btn rc-btn--sm" (click)="openPicker(step)">
+                            Browse question bank
+                          </button>
+                        } @else {
+                          <div class="pipeline__picker">
+                            <div class="pipeline__picker-head">
+                              <input
+                                class="rc-input pipeline__picker-search"
+                                type="search"
+                                placeholder="Search published {{ stepTypeLabels[step.type] | lowercase }} questions…"
+                                [attr.aria-label]="'Search questions for step ' + (index + 1)"
+                                [ngModel]="pickerSearch()"
+                                (ngModelChange)="onPickerSearch(step, $event)"
+                              />
+                              <button type="button" class="rc-btn rc-btn--ghost rc-btn--sm" (click)="closePicker()">
+                                Close
+                              </button>
+                            </div>
+                            @if (pickerLoading()) {
+                              <div class="pipeline__picker-loading">
+                                <span class="rc-skeleton"></span>
+                                <span class="rc-skeleton"></span>
+                              </div>
+                            } @else if (pickerQuestions().length === 0) {
+                              <p class="rc-muted pipeline__questions-empty">
+                                No published {{ stepTypeLabels[step.type] | lowercase }} question matches.
+                                Publish questions in the Question Bank first.
+                              </p>
+                            } @else {
+                              <ul class="pipeline__picker-list">
+                                @for (candidate of pickerQuestions(); track candidate.id) {
+                                  <li class="pipeline__picker-item">
+                                    <span class="pipeline__question-title">{{ candidate.title }}</span>
+                                    <span class="rc-muted">
+                                      {{ candidate.difficulty !== null ? difficultyLabels[candidate.difficulty] : '' }}
+                                    </span>
+                                    @if (candidate.skills.length > 0) {
+                                      <span class="rc-muted pipeline__picker-skills">
+                                        {{ candidate.skills.join(', ') }}
+                                      </span>
+                                    }
+                                    <button
+                                      type="button"
+                                      class="rc-btn rc-btn--sm"
+                                      [disabled]="isSelected(step, candidate.id)"
+                                      (click)="addQuestion(step, candidate)"
+                                    >
+                                      {{ isSelected(step, candidate.id) ? 'Added' : 'Add' }}
+                                    </button>
+                                  </li>
+                                }
+                              </ul>
+                            }
+                          </div>
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ol>
+      }
+
+      @if (canEdit()) {
+        <div class="pipeline__editor-footer">
+          <button type="button" class="rc-btn" id="add-step" (click)="addStep()">
+            + Add step
+          </button>
+          <span class="pipeline__editor-spacer"></span>
+          @if (draft()) {
+            <button
+              type="button"
+              class="rc-btn rc-btn--ghost"
+              [disabled]="busy()"
+              (click)="discardDraft()"
+            >
+              Discard draft
+            </button>
+          }
+          <button
+            type="button"
+            class="rc-btn"
+            id="save-draft"
+            [disabled]="busy() || !dirty() || !stepsValid()"
+            (click)="saveDraft()"
+          >
+            Save draft
+          </button>
+          <button
+            type="button"
+            class="rc-btn rc-btn--primary"
+            id="activate-pipeline"
+            [disabled]="busy() || steps().length === 0 || !stepsValid() || (!dirty() && !draft())"
+            (click)="activate()"
+          >
+            {{ busy() ? 'Working…' : 'Activate' }}
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- Version history -->
+    @if (currentPipeline.versions.length > 0) {
+      <section class="pipeline__history">
+        <h3 class="pipeline__history-title">Version history</h3>
+        <div class="rc-panel">
+          <table class="rc-table pipeline__history-table" aria-label="Pipeline versions">
+            <thead>
+              <tr>
+                <th>Version</th>
+                <th>State</th>
+                <th>Steps</th>
+                <th>Published</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (version of currentPipeline.versions; track version.versionNo) {
+                <tr>
+                  <td>v{{ version.versionNo }}</td>
+                  <td>
+                    @if (version.active) {
+                      <span class="rc-badge rc-badge--active-version">Active</span>
+                    } @else if (version.status === 'DRAFT') {
+                      <span class="rc-badge rc-badge--draft">Draft</span>
+                    } @else {
+                      <span class="rc-badge">Historical</span>
+                    }
+                  </td>
+                  <td>{{ version.stepCount }}</td>
+                  <td class="rc-muted">
+                    {{ version.publishedAt ? (version.publishedAt | date: 'MMM d, y HH:mm') : '—' }}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="rc-btn rc-btn--ghost rc-btn--sm"
+                      (click)="viewVersion(version.versionNo)"
+                    >
+                      View
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <!-- Read-only version viewer -->
+    @if (viewedVersion(); as version) {
+      <section class="rc-panel pipeline__viewer" aria-label="Version detail">
+        <header class="pipeline__viewer-header">
+          <h3>
+            Version {{ version.versionNo }}
+            <span class="rc-muted">— {{ version.status === 'DRAFT' ? 'draft' : 'immutable' }}</span>
+          </h3>
+          <button type="button" class="rc-btn rc-btn--ghost rc-btn--sm" (click)="closeVersionView()">
+            Close
+          </button>
+        </header>
+        <ol class="pipeline__viewer-steps">
+          @for (step of version.steps; track step.orderIdx) {
+            <li class="pipeline__viewer-step">
+              <span class="pipeline__viewer-row">
+                <span class="pipeline__viewer-index">{{ step.orderIdx + 1 }}</span>
+                <span class="pipeline__viewer-title">{{ step.title }}</span>
+                <span class="rc-tag">{{ stepTypeLabels[step.type] }}</span>
+                @if (step.durationSec !== null) {
+                  <span class="rc-muted">{{ step.durationSec / 60 }} min</span>
+                }
+              </span>
+              @if (step.questionSelection; as selection) {
+                <ul class="pipeline__viewer-questions">
+                  @for (question of selection.questions; track question.questionId) {
+                    <li>
+                      {{ question.title }}
+                      <span class="rc-muted">v{{ question.versionNo }}</span>
+                    </li>
+                  }
+                  @if (selection.mode === 'POOL') {
+                    <li class="rc-muted">
+                      Pool — {{ selection.poolSize }} drawn at session time
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  </div>
+}

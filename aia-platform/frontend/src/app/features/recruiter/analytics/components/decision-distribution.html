@@ -1,0 +1,62 @@
+<section class="decisions rc-panel" aria-labelledby="decisions-title">
+  <h3 id="decisions-title" class="decisions__title">Decisions</h3>
+  <p class="decisions__sr">{{ summary() }}</p>
+
+  @if (decisions().decided === 0) {
+    <p class="decisions__empty">No hiring decisions in this period.</p>
+  } @else {
+    <div class="decisions__bar" aria-hidden="true">
+      @for (segment of segments(); track segment.key) {
+        @if (segment.count > 0) {
+          <span
+            class="decisions__segment"
+            [class]="'decisions__segment--' + segment.key"
+            [style.flex-grow]="segment.count"
+          ></span>
+        }
+      }
+    </div>
+
+    <ul class="decisions__legend">
+      @for (segment of segments(); track segment.key) {
+        <li class="decisions__item">
+          <span
+            class="decisions__dot"
+            [class]="'decisions__dot--' + segment.key"
+            aria-hidden="true"
+          ></span>
+          <span class="decisions__label">{{ segment.label }}</span>
+          <span class="decisions__value">
+            {{ segment.count }}
+            <span class="decisions__percent">{{ segment.percent | number: '1.0-1' }}%</span>
+          </span>
+        </li>
+      }
+    </ul>
+
+    <dl class="decisions__rates">
+      <div>
+        <dt>Decision rate</dt>
+        <dd>
+          @if (decisions().decisionRate !== null) {
+            {{ decisions().decisionRate | number: '1.0-1' }}%
+            <span class="decisions__rate-hint">of completed assessments</span>
+          } @else {
+            <span class="rc-muted">—</span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Hire rate</dt>
+        <dd>
+          @if (decisions().hireRate !== null) {
+            {{ decisions().hireRate | number: '1.0-1' }}%
+            <span class="decisions__rate-hint">of decided</span>
+          } @else {
+            <span class="rc-muted">—</span>
+          }
+        </dd>
+      </div>
+    </dl>
+  }
+</section>

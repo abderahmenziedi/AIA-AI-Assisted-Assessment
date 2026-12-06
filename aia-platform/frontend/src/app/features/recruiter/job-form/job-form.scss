@@ -1,0 +1,40 @@
+.job-form__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--aia-space-4);
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.job-form__row--salary {
+  grid-template-columns: 1fr 1fr 110px 110px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.job-form__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aia-space-2);
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-secondary);
+  cursor: pointer;
+
+  input {
+    accent-color: var(--aia-accent);
+  }
+}
+
+.job-form__salary-error {
+  margin: calc(-1 * var(--aia-space-2)) 0 var(--aia-space-4);
+}
+
+.job-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--aia-space-6);
+}

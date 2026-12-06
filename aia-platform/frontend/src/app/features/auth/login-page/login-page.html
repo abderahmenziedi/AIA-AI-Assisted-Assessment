@@ -1,0 +1,85 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <span class="auth-brand"><span class="auth-brand-mark">A</span> Acadelys Interview Automator</span>
+
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to your workspace to continue.</p>
+
+    @if (serverError(); as error) {
+      <div class="auth-server-error" role="alert">{{ error }}</div>
+    }
+
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="auth-field">
+        <label for="login-email">Email</label>
+        <div class="auth-input-wrap">
+          <input
+            id="login-email"
+            type="email"
+            formControlName="email"
+            placeholder="you@company.com"
+            autocomplete="email"
+            [class.is-invalid]="form.controls.email.touched && form.controls.email.invalid"
+          />
+        </div>
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="auth-field-error">Enter a valid email address.</span>
+        }
+      </div>
+
+      <div class="auth-field">
+        <label for="login-password">Password</label>
+        <div class="auth-input-wrap">
+          <input
+            id="login-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="Your password"
+            autocomplete="current-password"
+            [class.is-invalid]="form.controls.password.touched && form.controls.password.invalid"
+          />
+          <button
+            type="button"
+            class="auth-toggle-password"
+            (click)="togglePassword()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          >
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="auth-field-error">Password is required.</span>
+        }
+      </div>
+
+      <button class="auth-submit" type="submit" [disabled]="loading()">
+        @if (loading()) {
+          <span class="auth-spinner" aria-hidden="true"></span>Signing in…
+        } @else {
+          Sign in
+        }
+      </button>
+    </form>
+
+    @if (ssoProviders().length > 0) {
+      <div class="auth-sso">
+        <div class="auth-divider"><span>or continue with</span></div>
+        <div class="auth-sso-buttons">
+          @for (provider of ssoProviders(); track provider) {
+            <a
+              class="auth-sso-button"
+              [href]="ssoAuthorizeUrl(provider)"
+              [attr.data-provider]="provider"
+            >
+              {{ ssoLabel(provider) }}
+            </a>
+          }
+        </div>
+      </div>
+    }
+
+    <p class="auth-alt">
+      New to AIA? <a routerLink="/auth/register">Create an account</a>
+    </p>
+  </div>
+</div>

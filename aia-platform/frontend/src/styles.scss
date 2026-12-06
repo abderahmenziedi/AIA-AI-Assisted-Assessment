@@ -1,0 +1,5 @@
+// AIA global styles: design tokens first, then base element styles,
+// then the recruiter portal primitives (rc-*) shared across its pages.
+@use 'styles/tokens';
+@use 'styles/base';
+@use 'app/features/recruiter/recruiter-shared';

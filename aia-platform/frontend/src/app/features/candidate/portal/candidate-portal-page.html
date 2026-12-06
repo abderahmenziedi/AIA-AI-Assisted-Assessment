@@ -1,0 +1,79 @@
+<main class="cp-page">
+  <header class="cp-header">
+    <p class="cp-brand">Acadelys Interview Automator</p>
+    <h1 class="cp-title">My assessment</h1>
+    <p class="cp-subtitle">
+      No account needed. Paste the link from your invitation email to see where your assessment
+      stands.
+    </p>
+  </header>
+
+  <section class="cp-card" aria-labelledby="cp-lookup">
+    <h2 class="cp-card__title" id="cp-lookup">Find my assessment</h2>
+    <form class="cp-form" (submit)="onSubmit($event)" aria-label="Look up my assessment">
+      <label class="cp-field">
+        <span>Invitation link or code</span>
+        <input
+          type="text"
+          class="cp-input"
+          name="link"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="https://…/candidate/invitations/…"
+          [value]="linkInput()"
+          (input)="linkInput.set($any($event.target).value)"
+          [disabled]="loading()"
+        />
+      </label>
+      <button type="submit" class="cp-button" [disabled]="loading() || !linkInput().trim()">
+        {{ loading() ? 'Checking…' : 'Check my assessment' }}
+      </button>
+    </form>
+
+    @if (error(); as message) {
+      <div class="cp-alert" role="alert">{{ message }}</div>
+    }
+  </section>
+
+  @if (result(); as outcome) {
+    <section class="cp-card" aria-labelledby="cp-status" role="status">
+      @if (outcome.status === 'AVAILABLE') {
+        <h2 class="cp-card__title" id="cp-status">Your evaluation is complete</h2>
+        <p class="cp-overall">
+          <span class="cp-overall__value">{{ outcome.overallPercent ?? 0 | number: '1.0-0' }}%</span>
+          <span class="cp-overall__label">overall</span>
+        </p>
+        @if (outcome.skills?.length) {
+          <ul class="cp-skills" aria-label="Results by skill">
+            @for (skill of outcome.skills; track skill.name) {
+              <li class="cp-skill">
+                <div class="cp-skill__head">
+                  <span>{{ skill.name }}</span>
+                  <span>{{ skill.percent ?? 0 | number: '1.0-0' }}%</span>
+                </div>
+                <div class="cp-bar" aria-hidden="true">
+                  <div class="cp-bar__fill" [style.width.%]="barWidth(skill.percent)"></div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+        <p class="cp-note">
+          These are aggregate percentages. Your recruiter reviews the full evaluation before
+          deciding, and that decision is not shown here.
+        </p>
+      } @else {
+        <h2 class="cp-card__title" id="cp-status">Your evaluation is not complete yet</h2>
+        <p class="cp-note">
+          Finish your assessment to see your results here. Results appear once every part is
+          submitted and scored.
+        </p>
+        @if (token(); as token) {
+          <a class="cp-button cp-button--link" [routerLink]="['/candidate/sessions', token]">
+            Open my assessment
+          </a>
+        }
+      }
+    </section>
+  }
+</main>

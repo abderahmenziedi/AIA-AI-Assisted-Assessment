@@ -1,0 +1,37 @@
+.clive { min-height: 100%; padding: 32px 16px 64px; color: var(--aia-text); font-family: var(--aia-font-sans); }
+.clive__card, .clive__room { max-width: 1080px; margin: auto; padding: 32px; background: var(--aia-surface); border: 1px solid var(--aia-border); border-radius: var(--aia-radius-lg); }
+.clive__card { max-width: 560px; text-align: center; margin-top: 8vh; }
+.clive__kicker { margin: 0 0 8px; color: var(--aia-accent); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+h1, h2 { margin-top: 0; } h2 { font-size: 16px; }
+.clive__lead { color: var(--aia-text-secondary); line-height: 1.55; }
+.clive__cta, .clive__controls button, form button { border: 0; border-radius: var(--aia-radius-md); padding: 11px 16px; background: var(--aia-accent); color: var(--aia-accent-contrast); font-weight: 600; cursor: pointer; }
+.clive__header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.clive__header-right { display: flex; align-items: center; gap: 10px; }
+.clive__timer { font-variant-numeric: tabular-nums; color: var(--aia-text-secondary); font-size: 13px; }
+.clive__status { padding: 6px 10px; border-radius: 999px; background: var(--aia-accent-soft); font-size: 12px; font-weight: 700; }
+.clive__videos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 24px 0 12px; }
+.clive__video-box { position: relative; min-height: 220px; overflow: hidden; border-radius: var(--aia-radius-md); background: #101318; }
+.clive__video-box video { width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
+.clive__video-box span { position: absolute; left: 12px; bottom: 10px; padding: 4px 8px; border-radius: 6px; background: #0009; color: white; font-size: 12px; }
+.clive__video-empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #b7c0d0; font-size: 14px; z-index: 1; }
+.clive__video-empty small { color: #8993a5; }
+.clive__controls { display: flex; gap: 8px; margin-bottom: 24px; }
+.clive__grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 24px; }
+.clive__panel, .clive__editor { padding: 18px; border: 1px solid var(--aia-border); border-radius: var(--aia-radius-md); background: color-mix(in srgb, var(--aia-surface) 92%, var(--aia-bg)); }
+.clive__panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.clive__panel-heading h2 { margin: 0; }
+.clive__panel-heading p { margin: 4px 0 0; color: var(--aia-text-secondary); font-size: 13px; }
+.clive__panel-heading > span { padding: 4px 8px; border-radius: 999px; background: var(--aia-accent-subtle); color: var(--aia-accent); font-size: 11px; font-weight: 700; }
+.clive__participants { display: grid; gap: 8px; }
+.clive__participant { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--aia-border); border-radius: 10px; background: var(--aia-bg); }
+.clive__participant strong, .clive__participant small { display: block; }
+.clive__participant small { margin-top: 2px; color: var(--aia-text-muted); font-size: 12px; }
+.clive__avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--aia-accent); color: var(--aia-accent-contrast); font-weight: 700; }
+.clive__participant i { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--aia-text-muted); }
+.clive__participant i.clive__online { background: var(--aia-positive); }
+.clive__muted { color: var(--aia-text-muted); font-size: 13px; }
+.clive__chat { height: 150px; overflow: auto; margin-bottom: 10px; }
+.clive__chat p { margin: 6px 0; font-size: 14px; }
+form { display: flex; gap: 8px; } input, textarea { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid var(--aia-border); border-radius: 8px; background: var(--aia-background); color: var(--aia-text); font: inherit; }
+.clive__editor { margin-top: 24px; } textarea { min-height: 220px; resize: vertical; font-family: ui-monospace, monospace; }
+@media (max-width: 720px) { .clive__room { padding: 20px; } .clive__videos, .clive__grid { grid-template-columns: 1fr; } .clive__header { flex-direction: column; } }

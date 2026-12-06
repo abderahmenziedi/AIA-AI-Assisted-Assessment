@@ -1,0 +1,163 @@
+<div class="rc-page">
+  <header class="rc-page__header">
+    <div>
+      <h1 class="rc-page__title">Jobs</h1>
+      <p class="rc-page__subtitle">Roles and their interview pipelines.</p>
+    </div>
+    <button type="button" class="rc-btn rc-btn--primary" id="new-job" (click)="newJob()">
+      New job
+    </button>
+  </header>
+
+  <div class="jobs__toolbar">
+    <input
+      class="rc-input jobs__search"
+      type="search"
+      placeholder="Search by title…"
+      aria-label="Search jobs by title"
+      [ngModel]="search()"
+      (ngModelChange)="onSearchInput($event)"
+    />
+    <select
+      class="rc-select"
+      aria-label="Filter by status"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="onStatusFilter($event)"
+    >
+      <option value="">All statuses</option>
+      @for (status of statusOptions; track status) {
+        <option [value]="status">{{ statusLabels[status] }}</option>
+      }
+    </select>
+    <button
+      type="button"
+      class="rc-btn rc-btn--ghost"
+      [class.jobs__archived-on]="showArchived()"
+      (click)="toggleArchived()"
+    >
+      {{ showArchived() ? 'Archived' : 'Show archived' }}
+    </button>
+  </div>
+
+  @if (error(); as message) {
+    <div class="rc-form-error" role="alert">
+      {{ message }}
+      <button type="button" class="rc-btn rc-btn--sm" (click)="load()">Retry</button>
+    </div>
+  }
+
+  <div class="rc-panel">
+    @if (loading()) {
+      <div class="jobs__skeletons" aria-hidden="true">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <div class="jobs__skeleton-row">
+            <span class="rc-skeleton" style="width: 40%"></span>
+            <span class="rc-skeleton" style="width: 12%"></span>
+            <span class="rc-skeleton" style="width: 15%"></span>
+            <span class="rc-skeleton" style="width: 18%"></span>
+          </div>
+        }
+      </div>
+    } @else if (isEmpty()) {
+      <div class="rc-empty">
+        @if (isFiltered()) {
+          <h3>No matching jobs</h3>
+          <p>No jobs match the current search or filters.</p>
+        } @else {
+          <h3>No jobs yet</h3>
+          <p>
+            Create your first job to design its interview pipeline and, in upcoming phases, invite
+            candidates.
+          </p>
+          <button type="button" class="rc-btn rc-btn--primary" (click)="newJob()">
+            Create a job
+          </button>
+        }
+      </div>
+    } @else {
+      <table class="rc-table" aria-label="Jobs">
+        <thead>
+          <tr>
+            <th>
+              <button type="button" class="jobs__sort" (click)="sortBy('title')">Title</button>
+            </th>
+            <th>Status</th>
+            <th>Pipeline</th>
+            <th>Candidates</th>
+            <th>
+              <button type="button" class="jobs__sort" (click)="sortBy('updatedAt')">
+                Updated
+              </button>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (job of page()?.items; track job.id) {
+            <tr (click)="openJob(job)" (keydown.enter)="openJob(job)" tabindex="0">
+              <td>
+                <span class="jobs__title">{{ job.title }}</span>
+                @if (job.location) {
+                  <span class="jobs__meta">{{ job.location }}</span>
+                }
+              </td>
+              <td>
+                @if (job.archived) {
+                  <span class="rc-badge rc-badge--archived">Archived</span>
+                } @else {
+                  <span class="rc-badge" [class]="'rc-badge--' + job.status.toLowerCase()">
+                    {{ statusLabels[job.status] }}
+                  </span>
+                }
+              </td>
+              <td>
+                @switch (job.pipelineState) {
+                  @case ('ACTIVE') {
+                    <span class="rc-badge rc-badge--active-version">Active</span>
+                  }
+                  @case ('DRAFT') {
+                    <span class="rc-badge rc-badge--draft">Draft</span>
+                  }
+                  @default {
+                    <span class="rc-muted">—</span>
+                  }
+                }
+              </td>
+              <td>
+                @if (candidateCounts(); as counts) {
+                  <span [class.rc-muted]="counts[job.id] === 0">{{ counts[job.id] }}</span>
+                } @else {
+                  <span class="rc-muted">—</span>
+                }
+              </td>
+              <td class="rc-muted">{{ (job.updatedAt ?? job.createdAt) | date: 'MMM d, y' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (page(); as jobsPage) {
+    @if (jobsPage.totalPages > 1) {
+      <nav class="jobs__pagination" aria-label="Job list pages">
+        <button
+          type="button"
+          class="rc-btn rc-btn--sm"
+          [disabled]="jobsPage.page === 0"
+          (click)="goToPage(jobsPage.page - 1)"
+        >
+          Previous
+        </button>
+        <span class="rc-muted">Page {{ jobsPage.page + 1 }} of {{ jobsPage.totalPages }}</span>
+        <button
+          type="button"
+          class="rc-btn rc-btn--sm"
+          [disabled]="jobsPage.page + 1 >= jobsPage.totalPages"
+          (click)="goToPage(jobsPage.page + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</div>

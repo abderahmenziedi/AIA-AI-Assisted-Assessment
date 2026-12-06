@@ -1,0 +1,21 @@
+-- P11 — Recruiter analytics.
+--
+-- Analytics adds NO tables: every metric is aggregated from the existing
+-- P5–P10 records (applications, invitations, sessions, score_results,
+-- skill_scores, application_decisions). The only schema change is one
+-- covering index for the cohort scans.
+--
+-- Why this index: every analytics query restricts the cohort with
+--   WHERE a.org_id = ? AND a.created_at >= ? AND a.created_at < ?
+-- (optionally AND a.job_id = ?). The existing composite
+-- idx_applications_org_job_status (org_id, job_id, status) only covers the
+-- org_id prefix for date-ranged scans; (org_id, created_at) lets the
+-- database resolve the date window directly from the index.
+--
+-- The other analytics access paths are already indexed:
+--   score_results (application_id, id)      → latest-score subqueries
+--   application_decisions (application_id)  → latest-decision subqueries
+--   invitations (application_id, status)    → invited/EXISTS checks
+--   sessions (application_id UNIQUE)        → session EXISTS checks
+--   skill_scores (score_result_id)          → skill aggregation
+CREATE INDEX idx_applications_org_created ON applications (org_id, created_at);

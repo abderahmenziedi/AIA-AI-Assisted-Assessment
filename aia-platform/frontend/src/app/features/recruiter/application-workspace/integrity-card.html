@@ -1,0 +1,94 @@
+<article class="integrity-card">
+  <header class="integrity-card__header">
+    <h2 class="integrity-card__title">Integrity signals</h2>
+    @if (integrity(); as view) {
+      <span [class]="riskBadge()">{{ riskLabel() }}</span>
+    }
+  </header>
+
+  @if (integrity(); as view) {
+    @if (view.alerts.length === 0) {
+      <p class="integrity-card__empty">
+        No behavior signals were raised during this assessment.
+      </p>
+    } @else {
+      <ul class="integrity-card__list">
+        @for (alert of view.alerts; track alert.id) {
+          <li class="integrity-card__alert" [class.integrity-card__alert--open]="alert.status === 'OPEN'">
+            <div class="integrity-card__alert-main">
+              <span class="integrity-card__rule">{{ ruleLabel(alert.ruleType) }}</span>
+              <span class="integrity-card__meta">
+                {{ severityLabel(alert.severity) }} · seen {{ alert.count }}× ·
+                {{ alert.createdAt | date: 'MMM d, HH:mm' }}
+              </span>
+            </div>
+            <div class="integrity-card__alert-actions">
+              <span
+                class="badge"
+                [class.badge--success]="alert.status === 'DISMISSED'"
+                [class.badge--danger]="alert.status === 'CONFIRMED'"
+                [class.badge--warning]="alert.status === 'OPEN'"
+              >
+                {{ statusLabel(alert.status) }}
+              </span>
+              @if (alert.status === 'OPEN') {
+                @if (notesOpenFor() === alert.id) {
+                  <div class="integrity-card__resolve">
+                    <label class="integrity-card__notes-label" [for]="'notes-' + alert.id">
+                      Review note (optional)
+                    </label>
+                    <textarea
+                      [id]="'notes-' + alert.id"
+                      class="integrity-card__notes"
+                      rows="2"
+                      [value]="draftNotes()"
+                      (input)="updateDraft($any($event.target).value)"
+                      placeholder="Why this signal is (or is not) a concern…"
+                    ></textarea>
+                    <div class="integrity-card__resolve-buttons">
+                      <button
+                        type="button"
+                        class="btn btn--ghost btn--sm"
+                        (click)="toggleNotes(alert.id)"
+                        [disabled]="busyAlertId() === alert.id"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn--ghost btn--sm"
+                        (click)="resolve(alert, 'DISMISSED')"
+                        [disabled]="busyAlertId() === alert.id"
+                      >
+                        Dismiss
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn--danger btn--sm"
+                        (click)="resolve(alert, 'CONFIRMED')"
+                        [disabled]="busyAlertId() === alert.id"
+                      >
+                        {{ busyAlertId() === alert.id ? 'Saving…' : 'Confirm fraud' }}
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn btn--ghost btn--sm"
+                    (click)="toggleNotes(alert.id)"
+                  >
+                    Review
+                  </button>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+    <p class="integrity-card__disclaimer">
+      Signals are decision-support evidence only — they never change the score.
+    </p>
+  }
+</article>

@@ -1,0 +1,64 @@
+<section class="funnel rc-panel" aria-labelledby="funnel-title">
+  <h3 id="funnel-title" class="funnel__title">Hiring funnel</h3>
+
+  @if (!hasData()) {
+    <p class="funnel__empty">Insufficient data for this period.</p>
+  } @else {
+    <p class="funnel__sr">{{ summary() }}</p>
+    <ol class="funnel__list">
+      @for (bar of bars(); track bar.key) {
+        <li class="funnel__row">
+          <span class="funnel__label">{{ bar.label }}</span>
+          <span class="funnel__track" aria-hidden="true">
+            <span class="funnel__bar" [style.width.%]="bar.widthPercent"></span>
+          </span>
+          <span class="funnel__count">{{ bar.count }}</span>
+          <span class="funnel__conversion">
+            @if (bar.conversionPercent !== null) {
+              {{ bar.conversionPercent | number: '1.0-1' }}%
+              @if (bar.dropPercent !== null && bar.dropPercent > 0) {
+                <span class="funnel__drop">−{{ bar.dropPercent | number: '1.0-1' }}%</span>
+              }
+            } @else if (bar.key !== 'applications') {
+              <span class="rc-muted">—</span>
+            }
+          </span>
+        </li>
+      }
+    </ol>
+  }
+
+  @if (funnel().steps; as steps) {
+    @if (steps.length > 0) {
+      <h4 class="funnel__steps-title">Pipeline steps (as configured)</h4>
+      <table class="funnel__steps" aria-label="Completion per pipeline step">
+        <thead>
+          <tr>
+            <th scope="col">Step</th>
+            <th scope="col">Type</th>
+            <th scope="col" class="funnel__num">Reached</th>
+            <th scope="col" class="funnel__num">Completed</th>
+            <th scope="col" class="funnel__num">Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (step of steps; track step.order + step.title) {
+            <tr>
+              <td>{{ step.order }}. {{ step.title }}</td>
+              <td class="rc-muted">{{ step.type }}</td>
+              <td class="funnel__num">{{ step.reached }}</td>
+              <td class="funnel__num">{{ step.completed }}</td>
+              <td class="funnel__num">
+                @if (step.reached > 0) {
+                  {{ stepRate(step.completed, step.reached) | number: '1.0-1' }}%
+                } @else {
+                  <span class="rc-muted">—</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</section>

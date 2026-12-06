@@ -1,0 +1,142 @@
+<div class="rc-page">
+  <header class="rc-page__header">
+    <div>
+      <h1 class="rc-page__title">{{ greeting() }}</h1>
+      <p class="rc-page__subtitle">Here's where hiring stands at {{ orgName() }}.</p>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <div class="rc-form-error" role="alert">
+      {{ message }}
+      <button type="button" class="rc-btn rc-btn--sm" (click)="load()">Retry</button>
+    </div>
+  } @else if (loading()) {
+    <div class="ov-stats" aria-hidden="true">
+      @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {
+        <div class="rc-panel ov-stat">
+          <span class="rc-skeleton" style="width: 50%"></span>
+          <span class="rc-skeleton" style="width: 30%; height: 24px"></span>
+        </div>
+      }
+    </div>
+    <div class="ov-columns" aria-hidden="true">
+      @for (i of [1, 2]; track i) {
+        <div class="rc-panel ov-list">
+          <div class="ov-list__head"><span class="rc-skeleton" style="width: 8rem"></span></div>
+          @for (row of [1, 2, 3]; track row) {
+            <div class="ov-list__row"><span class="rc-skeleton" style="width: 70%"></span></div>
+          }
+        </div>
+      }
+    </div>
+  } @else if (data(); as d) {
+    @if (isEmptyWorkspace()) {
+      <div class="rc-panel">
+        <div class="rc-empty">
+          <h3>Welcome to your workspace</h3>
+          <p>
+            Start by creating a job and designing its interview pipeline, or build reusable
+            assessment content in the question bank.
+          </p>
+          <div class="ov-empty-actions">
+            <a routerLink="/recruiter/jobs/new" class="rc-btn rc-btn--primary">Create a job</a>
+            <a routerLink="/recruiter/questions/new" class="rc-btn">Create a question</a>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="ov-stats">
+        <a routerLink="/recruiter/jobs" class="rc-panel ov-stat">
+          <span class="ov-stat__label">Open jobs</span>
+          <span class="ov-stat__value">{{ d.openJobs }}</span>
+        </a>
+        <a routerLink="/recruiter/jobs" class="rc-panel ov-stat">
+          <span class="ov-stat__label">Total jobs</span>
+          <span class="ov-stat__value">{{ d.totalJobs }}</span>
+        </a>
+        <a routerLink="/recruiter/questions" class="rc-panel ov-stat">
+          <span class="ov-stat__label">Questions</span>
+          <span class="ov-stat__value">{{ d.totalQuestions }}</span>
+        </a>
+        <a routerLink="/recruiter/skills" class="rc-panel ov-stat">
+          <span class="ov-stat__label">Skills</span>
+          <span class="ov-stat__value">{{ d.totalSkills }}</span>
+        </a>
+        <a routerLink="/recruiter/candidates" class="rc-panel ov-stat">
+          <span class="ov-stat__label">Candidates</span>
+          <span class="ov-stat__value">{{ d.candidateStats.candidates }}</span>
+        </a>
+        <a routerLink="/recruiter/candidates" class="rc-panel ov-stat">
+          <span class="ov-stat__label">Pending invitations</span>
+          <span class="ov-stat__value">{{ d.candidateStats.pendingInvitations }}</span>
+        </a>
+        <a routerLink="/recruiter/candidates" class="rc-panel ov-stat">
+          <span class="ov-stat__label">Accepted applications</span>
+          <span class="ov-stat__value">{{ d.candidateStats.acceptedApplications }}</span>
+        </a>
+      </div>
+
+      <div class="ov-columns">
+        <section class="rc-panel ov-list" aria-label="Recently updated jobs">
+          <div class="ov-list__head">
+            <h2 class="ov-list__title">Recent jobs</h2>
+            <a routerLink="/recruiter/jobs" class="ov-list__more">View all</a>
+          </div>
+          @if (d.recentJobs.length === 0) {
+            <div class="rc-empty ov-list__empty">
+              <p>No jobs yet. Create your first hiring workflow.</p>
+              <a routerLink="/recruiter/jobs/new" class="rc-btn rc-btn--sm">Create a job</a>
+            </div>
+          } @else {
+            @for (job of d.recentJobs; track job.id) {
+              <a class="ov-list__row" [routerLink]="['/recruiter/jobs', job.id]">
+                <span class="ov-list__row-title">{{ job.title }}</span>
+                @if (job.archived) {
+                  <span class="rc-badge rc-badge--archived">Archived</span>
+                } @else {
+                  <span class="rc-badge" [class]="'rc-badge--' + job.status.toLowerCase()">
+                    {{ jobStatusLabels[job.status] }}
+                  </span>
+                }
+                <span class="ov-list__row-meta">{{
+                  (job.updatedAt ?? job.createdAt) | date: 'MMM d'
+                }}</span>
+              </a>
+            }
+          }
+        </section>
+
+        <section class="rc-panel ov-list" aria-label="Recently updated questions">
+          <div class="ov-list__head">
+            <h2 class="ov-list__title">Recent questions</h2>
+            <a routerLink="/recruiter/questions" class="ov-list__more">View all</a>
+          </div>
+          @if (d.recentQuestions.length === 0) {
+            <div class="rc-empty ov-list__empty">
+              <p>No questions yet. Build reusable assessment content.</p>
+              <a routerLink="/recruiter/questions/new" class="rc-btn rc-btn--sm">
+                Create a question
+              </a>
+            </div>
+          } @else {
+            @for (question of d.recentQuestions; track question.id) {
+              <a class="ov-list__row" [routerLink]="['/recruiter/questions', question.id]">
+                <span class="ov-list__row-title">{{ question.title || 'Untitled draft' }}</span>
+                <span class="rc-tag">{{ questionTypeLabels[question.type] }}</span>
+                <span class="ov-list__row-meta">{{
+                  (question.updatedAt ?? question.createdAt) | date: 'MMM d'
+                }}</span>
+              </a>
+            }
+          }
+        </section>
+      </div>
+
+      <p class="ov-roadmap rc-muted">
+        Every number on this page is computed from real assessment data — explore the
+        <a routerLink="/recruiter/analytics">analytics dashboard</a> for the full picture.
+      </p>
+    }
+  }
+</div>

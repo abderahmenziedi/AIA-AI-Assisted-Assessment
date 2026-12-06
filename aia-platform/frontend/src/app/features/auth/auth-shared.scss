@@ -1,0 +1,271 @@
+/* Authentication surface — built on the AIA tokens. The single subtle brand
+   gradient moment allowed by the visual language (§21.1) lives here. */
+
+.auth-page {
+  min-height: calc(100dvh - 3.25rem);
+  display: grid;
+  place-items: center;
+  padding: var(--aia-space-8) var(--aia-space-4);
+  background:
+    radial-gradient(
+      1200px 600px at 85% -10%,
+      color-mix(in srgb, var(--aia-accent) 10%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 500px at -10% 110%,
+      color-mix(in srgb, var(--aia-accent) 6%, transparent),
+      transparent 55%
+    ),
+    var(--aia-bg);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--aia-surface);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-lg);
+  box-shadow: var(--aia-shadow-subtle);
+  padding: var(--aia-space-8);
+}
+
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aia-space-2);
+  font-size: var(--aia-text-sm);
+  font-weight: var(--aia-weight-bold);
+  letter-spacing: var(--aia-tracking-tight);
+  color: var(--aia-text);
+  margin-bottom: var(--aia-space-6);
+
+  .auth-brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--aia-radius-md);
+    display: grid;
+    place-items: center;
+    background: var(--aia-accent);
+    color: var(--aia-accent-contrast);
+    font-family: var(--aia-font-mono);
+    font-size: var(--aia-text-sm);
+    font-weight: 700;
+  }
+}
+
+.auth-title {
+  font-size: var(--aia-text-xl);
+  font-weight: var(--aia-weight-bold);
+  letter-spacing: var(--aia-tracking-tight);
+  margin: 0 0 var(--aia-space-1);
+}
+
+.auth-subtitle {
+  color: var(--aia-text-secondary);
+  font-size: var(--aia-text-md);
+  margin: 0 0 var(--aia-space-6);
+}
+
+.auth-form {
+  display: grid;
+  gap: var(--aia-space-4);
+}
+
+.auth-field {
+  display: grid;
+  gap: var(--aia-space-1);
+
+  label {
+    font-size: var(--aia-text-sm);
+    font-weight: var(--aia-weight-semibold);
+    color: var(--aia-text);
+  }
+}
+
+.auth-input-wrap {
+  position: relative;
+  display: flex;
+
+  input {
+    flex: 1;
+    font: inherit;
+    color: var(--aia-text);
+    background: var(--aia-surface);
+    border: 1px solid var(--aia-border-strong);
+    border-radius: var(--aia-radius-md);
+    padding: 10px 12px;
+    transition: border-color var(--aia-duration-fast) var(--aia-ease);
+
+    &::placeholder {
+      color: var(--aia-text-muted);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--aia-accent);
+      box-shadow: var(--aia-focus-ring);
+    }
+
+    &.is-invalid {
+      border-color: var(--aia-negative);
+    }
+  }
+
+  .auth-toggle-password {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--aia-text-muted);
+    font-size: var(--aia-text-xs);
+    font-weight: var(--aia-weight-semibold);
+    padding: 6px 8px;
+    border-radius: var(--aia-radius-sm);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--aia-text);
+      background: var(--aia-accent-subtle);
+    }
+  }
+}
+
+.auth-field-error {
+  color: var(--aia-negative);
+  font-size: var(--aia-text-xs);
+}
+
+.auth-server-error {
+  background: color-mix(in srgb, var(--aia-negative) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--aia-negative) 35%, transparent);
+  color: var(--aia-negative);
+  border-radius: var(--aia-radius-md);
+  padding: var(--aia-space-3) var(--aia-space-4);
+  font-size: var(--aia-text-sm);
+}
+
+.auth-submit {
+  font: inherit;
+  font-weight: var(--aia-weight-semibold);
+  color: var(--aia-accent-contrast);
+  background: var(--aia-accent);
+  border: none;
+  border-radius: var(--aia-radius-md);
+  padding: 11px 16px;
+  cursor: pointer;
+  transition: background var(--aia-duration-fast) var(--aia-ease);
+
+  &:hover:not(:disabled) {
+    background: var(--aia-accent-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--aia-focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.auth-alt {
+  margin-top: var(--aia-space-6);
+  text-align: center;
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-secondary);
+
+  a {
+    color: var(--aia-accent);
+    font-weight: var(--aia-weight-semibold);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.auth-sso {
+  margin-top: var(--aia-space-6);
+  display: grid;
+  gap: var(--aia-space-4);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--aia-space-3);
+  color: var(--aia-text-muted);
+  font-size: var(--aia-text-xs);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--aia-border);
+  }
+}
+
+.auth-sso-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--aia-space-3);
+
+  &:has(>:only-child) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.auth-sso-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--aia-space-2);
+  font: inherit;
+  font-size: var(--aia-text-sm);
+  font-weight: var(--aia-weight-semibold);
+  color: var(--aia-text);
+  background: var(--aia-surface);
+  border: 1px solid var(--aia-border-strong);
+  border-radius: var(--aia-radius-md);
+  padding: 10px 16px;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    border-color var(--aia-duration-fast) var(--aia-ease),
+    background var(--aia-duration-fast) var(--aia-ease);
+
+  &:hover {
+    background: var(--aia-accent-subtle);
+    border-color: var(--aia-accent);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--aia-focus-ring);
+  }
+}
+
+.auth-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, currentcolor 40%, transparent);
+  border-top-color: currentcolor;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: -2px;
+  animation: auth-spin 0.7s linear infinite;
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

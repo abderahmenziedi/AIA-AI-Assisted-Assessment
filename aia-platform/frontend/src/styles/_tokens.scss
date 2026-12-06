@@ -1,0 +1,128 @@
+// ============================================================================
+// AIA design tokens — foundation only (architecture doc §21.1, "AIA Signal").
+//
+// Principles:
+//   - near-monochrome neutral scale; one restrained accent (deep teal/petrol)
+//   - color encodes MEANING (semantic signal palette), never decoration
+//   - light + dark themes switch on <html data-theme="...">
+//   - the complete design system is built on these tokens in later phases
+// ============================================================================
+
+:root {
+  // ---- Typography --------------------------------------------------------
+  // Font files ship with the design-system phase; robust fallbacks until then.
+  --aia-font-sans: 'Inter', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --aia-font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --aia-text-xs: 0.75rem; // 12
+  --aia-text-sm: 0.8125rem; // 13
+  --aia-text-md: 0.875rem; // 14
+  --aia-text-lg: 1rem; // 16
+  --aia-text-xl: 1.25rem; // 20
+  --aia-text-2xl: 1.75rem; // 28
+
+  --aia-weight-regular: 400;
+  --aia-weight-medium: 550;
+  --aia-weight-semibold: 600;
+  --aia-weight-bold: 650;
+
+  --aia-leading-tight: 1.25;
+  --aia-leading-normal: 1.5;
+
+  --aia-tracking-tight: -0.02em;
+  --aia-tracking-caps: 0.05em;
+
+  // ---- Spacing (4px base scale) -------------------------------------------
+  --aia-space-1: 0.25rem;
+  --aia-space-2: 0.5rem;
+  --aia-space-3: 0.75rem;
+  --aia-space-4: 1rem;
+  --aia-space-5: 1.25rem;
+  --aia-space-6: 1.5rem;
+  --aia-space-8: 2rem;
+  --aia-space-10: 2.5rem;
+  --aia-space-12: 3rem;
+
+  // ---- Shape ---------------------------------------------------------------
+  --aia-radius-sm: 4px;
+  --aia-radius-md: 6px;
+  --aia-radius-lg: 8px;
+  --aia-radius-full: 999px;
+
+  // ---- Motion (subtle, purposeful) ------------------------------------------
+  --aia-duration-fast: 120ms;
+  --aia-duration-base: 180ms;
+  --aia-duration-slow: 240ms;
+  --aia-ease: cubic-bezier(0.25, 0.6, 0.3, 1);
+
+  // ---- Layers ----------------------------------------------------------------
+  --aia-z-sticky: 10;
+  --aia-z-drawer: 60;
+  --aia-z-overlay: 80;
+  --aia-z-palette: 90;
+  --aia-z-toast: 100;
+
+  // ---- Light theme (default): warm graphite neutrals ------------------------
+  --aia-bg: #f7f7f6;
+  --aia-surface: #ffffff;
+  --aia-surface-raised: #ffffff;
+  --aia-border: #e4e4e1;
+  --aia-border-strong: #c9c9c4;
+  --aia-text: #1c1c1a;
+  --aia-text-secondary: #575752;
+  // WCAG AA on --aia-bg (#f7f7f6): 5.0:1 at 14px.
+  --aia-text-muted: #6b6b66;
+
+  // Accent: deep teal / petrol — deliberately not "AI purple".
+  --aia-accent: #0f766e;
+  --aia-accent-hover: #115e59;
+  --aia-accent-subtle: rgba(15, 118, 110, 0.1);
+  --aia-accent-contrast: #ffffff;
+
+  // Semantic signal palette (meaning only, never decoration).
+  --aia-positive: #15803d;
+  --aia-warning: #b45309;
+  --aia-negative: #b91c1c;
+  --aia-info: #0369a1;
+  --aia-integrity: #6d6a8f;
+
+  // Semantic aliases (success/danger naming used by newer surfaces).
+  --aia-success: var(--aia-positive);
+  --aia-danger: var(--aia-negative);
+
+  --aia-focus-ring: 0 0 0 2px var(--aia-bg), 0 0 0 4px var(--aia-accent);
+  --aia-shadow-subtle: 0 1px 2px rgba(20, 20, 18, 0.06);
+  --aia-shadow-overlay: 0 4px 16px rgba(20, 20, 18, 0.12);
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  // ---- Dark theme: deep slate ------------------------------------------------
+  --aia-bg: #0e1116;
+  --aia-surface: #151a21;
+  --aia-surface-raised: #1b212a;
+  --aia-border: #262d38;
+  --aia-border-strong: #3a4351;
+  --aia-text: #e8eaed;
+  --aia-text-secondary: #a8afba;
+  // WCAG AA on --aia-bg (#0e1116): 5.5:1 at 14px.
+  --aia-text-muted: #8490a0;
+
+  --aia-accent: #2dd4bf;
+  --aia-accent-hover: #5eead4;
+  --aia-accent-subtle: rgba(45, 212, 191, 0.12);
+  --aia-accent-contrast: #06211e;
+
+  --aia-positive: #4ade80;
+  --aia-warning: #fbbf24;
+  --aia-negative: #f87171;
+  --aia-info: #38bdf8;
+  --aia-integrity: #a5a0c8;
+
+  --aia-focus-ring: 0 0 0 2px var(--aia-bg), 0 0 0 4px var(--aia-accent);
+  --aia-shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --aia-shadow-overlay: 0 4px 20px rgba(0, 0, 0, 0.45);
+
+  color-scheme: dark;
+}

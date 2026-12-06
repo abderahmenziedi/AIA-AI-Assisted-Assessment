@@ -1,0 +1,126 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @if (serverError(); as message) {
+    <div class="rc-form-error" role="alert">{{ message }}</div>
+  }
+
+  <div class="rc-field">
+    <label for="job-title">Title</label>
+    <input
+      id="job-title"
+      class="rc-input"
+      type="text"
+      formControlName="title"
+      placeholder="e.g. Senior Backend Engineer"
+      [attr.aria-invalid]="fieldInvalid('title')"
+    />
+    @if (fieldInvalid('title')) {
+      <span class="rc-field__error">A title of 3–160 characters is required.</span>
+    }
+  </div>
+
+  <div class="rc-field">
+    <label for="job-description">Description</label>
+    <textarea
+      id="job-description"
+      class="rc-textarea"
+      formControlName="description"
+      placeholder="What the role is about, responsibilities, expectations…"
+    ></textarea>
+  </div>
+
+  <div class="job-form__row">
+    <div class="rc-field">
+      <label for="job-seniority">Seniority</label>
+      <select id="job-seniority" class="rc-select" formControlName="seniorityLevel">
+        <option value="">Not specified</option>
+        @for (option of seniorityOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="rc-field">
+      <label for="job-location">Location</label>
+      <input
+        id="job-location"
+        class="rc-input"
+        type="text"
+        formControlName="location"
+        placeholder="e.g. Paris / Remote"
+      />
+    </div>
+  </div>
+
+  <div class="rc-field">
+    <label for="job-stack">Technologies</label>
+    <input
+      id="job-stack"
+      class="rc-input"
+      type="text"
+      formControlName="stack"
+      placeholder="Comma-separated, e.g. Java, Spring Boot, MySQL"
+    />
+  </div>
+
+  <div class="rc-field job-form__salary-toggle">
+    <label class="job-form__checkbox">
+      <input type="checkbox" formControlName="salaryEnabled" />
+      Specify a salary range
+    </label>
+  </div>
+
+  @if (form.getRawValue().salaryEnabled) {
+    <div class="job-form__row job-form__row--salary">
+      <div class="rc-field">
+        <label for="job-salary-min">Minimum</label>
+        <input
+          id="job-salary-min"
+          class="rc-input"
+          type="number"
+          min="1"
+          formControlName="salaryMin"
+        />
+      </div>
+      <div class="rc-field">
+        <label for="job-salary-max">Maximum</label>
+        <input
+          id="job-salary-max"
+          class="rc-input"
+          type="number"
+          min="1"
+          formControlName="salaryMax"
+          [attr.aria-invalid]="salaryRangeInvalid()"
+        />
+      </div>
+      <div class="rc-field">
+        <label for="job-salary-currency">Currency</label>
+        <select id="job-salary-currency" class="rc-select" formControlName="salaryCurrency">
+          <option value="EUR">EUR</option>
+          <option value="USD">USD</option>
+          <option value="GBP">GBP</option>
+          <option value="TND">TND</option>
+        </select>
+      </div>
+      <div class="rc-field">
+        <label for="job-salary-period">Per</label>
+        <select id="job-salary-period" class="rc-select" formControlName="salaryPeriod">
+          <option value="YEAR">Year</option>
+          <option value="MONTH">Month</option>
+          <option value="DAY">Day</option>
+          <option value="HOUR">Hour</option>
+        </select>
+      </div>
+    </div>
+    @if (salaryRangeInvalid()) {
+      <p class="rc-field__error job-form__salary-error">
+        The minimum must be lower than or equal to the maximum.
+      </p>
+    }
+  }
+
+  <div class="job-form__actions">
+    <button type="submit" class="rc-btn rc-btn--primary" [disabled]="busy()">
+      {{ busy() ? 'Saving…' : submitLabel() }}
+    </button>
+  </div>
+</form>

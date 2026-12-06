@@ -1,0 +1,16 @@
+{
+  "name": "screenshot-tool",
+  "version": "1.0.0",
+  "description": "Local report-capture utility: screenshots authenticated AIA screens for the PFE report (run manually with the local stack up; not part of the app or CI).",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "puppeteer-core": "^25.8.0"
+  }
+}

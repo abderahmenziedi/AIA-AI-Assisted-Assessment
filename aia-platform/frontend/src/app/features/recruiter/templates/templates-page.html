@@ -1,0 +1,141 @@
+<div class="rc-page tpl-page">
+  <header class="rc-page__header">
+    <div>
+      <h1 class="rc-page__title">Pipeline templates</h1>
+      <p class="rc-page__subtitle">
+        Reusable hiring workflows saved from real pipelines — start a new pipeline from one
+        instead of rebuilding the steps every time.
+      </p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="rc-panel tpl-loading" aria-label="Loading templates">
+      @for (row of [1, 2, 3]; track row) {
+        <span class="rc-skeleton"></span>
+      }
+    </div>
+  } @else if (error(); as message) {
+    <div class="rc-panel rc-empty" role="alert">
+      <h3>Something went wrong</h3>
+      <p>{{ message }}</p>
+      <button type="button" class="rc-btn" (click)="load()">Try again</button>
+    </div>
+  } @else if (templates().length === 0) {
+    <div class="rc-panel rc-empty">
+      <h3>No templates yet</h3>
+      <p>
+        Save one from a pipeline: open a job's pipeline tab and use “Save as template”. The
+        template then appears here and in the pipeline creation form of every job.
+      </p>
+      <a routerLink="/recruiter/jobs" class="rc-btn rc-btn--primary">Go to jobs</a>
+    </div>
+  } @else {
+    <div class="rc-panel">
+      <table class="rc-table tpl-table" aria-label="Pipeline templates">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Steps</th>
+            <th>Created</th>
+            <th class="tpl-table__actions-col">
+              <span class="cdk-visually-hidden">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (template of templates(); track template.id) {
+            <tr
+              class="tpl-row"
+              [class.tpl-row--expanded]="expandedId() === template.id"
+              (click)="toggle(template)"
+            >
+              <td class="tpl-name">{{ template.name }}</td>
+              <td class="tpl-description rc-muted">{{ template.description || '—' }}</td>
+              <td>{{ template.stepCount }}</td>
+              <td>{{ template.createdAt | date: 'MMM d, y' }}</td>
+              <td class="tpl-actions">
+                @if (confirmDeleteId() === template.id) {
+                  <div
+                    class="tpl-confirm"
+                    role="group"
+                    [attr.aria-label]="'Confirm deletion of ' + template.name"
+                    (click)="$event.stopPropagation()"
+                  >
+                    <button
+                      type="button"
+                      class="rc-btn rc-btn--sm rc-btn--danger"
+                      [disabled]="deleting()"
+                      (click)="confirmDelete(template)"
+                    >
+                      {{ deleting() ? 'Deleting…' : 'Confirm delete' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="rc-btn rc-btn--sm rc-btn--ghost"
+                      [disabled]="deleting()"
+                      (click)="cancelDelete()"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    class="rc-btn rc-btn--ghost rc-btn--sm"
+                    [attr.aria-expanded]="expandedId() === template.id"
+                    (click)="$event.stopPropagation(); toggle(template)"
+                  >
+                    {{ expandedId() === template.id ? 'Hide steps' : 'View steps' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="rc-btn rc-btn--ghost rc-btn--sm rc-btn--danger"
+                    (click)="$event.stopPropagation(); askDelete(template)"
+                  >
+                    Delete
+                  </button>
+                }
+              </td>
+            </tr>
+            @if (expandedId() === template.id) {
+              <tr class="tpl-detail-row">
+                <td colspan="5">
+                  @if (detailLoading()) {
+                    <div class="tpl-detail__loading" aria-label="Loading template steps">
+                      @for (row of [1, 2]; track row) {
+                        <span class="rc-skeleton"></span>
+                      }
+                    </div>
+                  } @else if (detailError(); as message) {
+                    <div class="tpl-detail__error" role="alert">
+                      <span>{{ message }}</span>
+                      <button type="button" class="rc-btn rc-btn--sm" (click)="retryDetail()">
+                        Try again
+                      </button>
+                    </div>
+                  } @else if (detail(); as detail) {
+                    <ol class="tpl-steps" aria-label="Template steps">
+                      @for (step of detail.steps; track $index) {
+                        <li class="tpl-step">
+                          <span class="rc-badge rc-badge--draft">
+                            {{ stepTypeLabels[step.type] }}
+                          </span>
+                          <span class="tpl-step__title">{{ step.title }}</span>
+                          <span class="rc-muted">{{ durationLabel(step.durationSec) }}</span>
+                        </li>
+                      } @empty {
+                        <li class="rc-muted">This template has no steps.</li>
+                      }
+                    </ol>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

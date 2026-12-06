@@ -1,0 +1,37 @@
+# Test profile: in-memory H2 (MySQL compatibility mode), no external services.
+# Redis/RabbitMQ/MinIO health contributions are disabled so smoke tests run
+# without Docker; integration tests against real services use Testcontainers
+# in later phases.
+spring:
+  datasource:
+    url: jdbc:h2:mem:aia;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+
+  # No broker in the default test profile: the execution result listener
+  # must not attempt connections (messaging is exercised via direct service
+  # calls; end-to-end delivery is covered by the live validation script).
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+
+management:
+  health:
+    redis:
+      enabled: false
+    rabbit:
+      enabled: false
+
+aia:
+  storage:
+    health-enabled: false
+  security:
+    jwt:
+      secret: test-only-jwt-secret-0123456789-0123456789
+      access-token-ttl: 15m
+    # No Redis in the default test profile; the Redis-backed limiter is
+    # exercised by RateLimitRedisIT via Testcontainers with enabled=true.
+    rate-limit:
+      enabled: false

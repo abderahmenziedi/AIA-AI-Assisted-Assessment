@@ -1,0 +1,122 @@
+<div class="rc-page adm-page">
+  <header class="rc-page__header">
+    <div>
+      <h1 class="rc-page__title">Admin console</h1>
+      <p class="rc-page__subtitle">
+        Members, roles and the audit trail of {{ orgName() }}. Owners and admins can see this page.
+      </p>
+    </div>
+  </header>
+
+  <!-- ============================== Members ============================== -->
+  <section class="rc-panel adm-section" aria-labelledby="adm-members">
+    <h2 class="adm-section__title" id="adm-members">Members and roles</h2>
+    <p class="rc-muted adm-section__hint">
+      Each member's role decides what they can do: owners and admins manage the organization,
+      recruiters run hiring, interviewers evaluate and run live interviews.
+    </p>
+
+    @if (membersLoading()) {
+      <p class="rc-muted" role="status">Loading members…</p>
+    } @else if (membersError(); as message) {
+      <div class="rc-form-error" role="alert">{{ message }}</div>
+    } @else if (members().length === 0) {
+      <p class="rc-muted">No members yet.</p>
+    } @else {
+      <div class="adm-table-wrap">
+        <table class="rc-table" aria-label="Organization members">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+              <th scope="col">Joined</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (member of members(); track member.userId ?? member.email) {
+              <tr>
+                <td>{{ member.fullName ?? '—' }}</td>
+                <td>{{ member.email ?? '—' }}</td>
+                <td>
+                  <span class="rc-badge" [class]="roleBadge(member.role)">
+                    {{ roleLabel(member.role) }}
+                  </span>
+                </td>
+                <td>{{ member.status | titlecase }}</td>
+                <td>{{ member.joinedAt | date: 'mediumDate' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- ============================ Audit trail ============================ -->
+  <section class="rc-panel adm-section" aria-labelledby="adm-audit">
+    <div class="adm-section__head">
+      <h2 class="adm-section__title" id="adm-audit">Audit trail</h2>
+      <button
+        type="button"
+        class="rc-btn"
+        [disabled]="auditLoading()"
+        (click)="loadAudit()"
+      >
+        Refresh
+      </button>
+    </div>
+    <p class="rc-muted adm-section__hint">
+      The latest 50 actions, newest first. The trail records who did what and when. It never
+      stores answers, code, tokens or passwords.
+    </p>
+
+    @if (auditLoading()) {
+      <p class="rc-muted" role="status">Loading the audit trail…</p>
+    } @else if (auditDenied()) {
+      <p class="rc-muted" role="status">
+        Your role does not include audit access. Ask an owner or admin of the workspace.
+      </p>
+    } @else if (auditError(); as message) {
+      <div class="rc-form-error" role="alert">{{ message }}</div>
+    } @else if (entries().length === 0) {
+      <p class="rc-muted">No activity recorded yet.</p>
+    } @else {
+      <div class="adm-table-wrap">
+        <table class="rc-table" aria-label="Audit trail">
+          <thead>
+            <tr>
+              <th scope="col">When</th>
+              <th scope="col">Action</th>
+              <th scope="col">Actor</th>
+              <th scope="col">Object</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of entries(); track $index) {
+              <tr>
+                <td class="adm-nowrap">{{ entry.createdAt | date: 'medium' }}</td>
+                <td>{{ actionLabel(entry.action) }}</td>
+                <td>
+                  @if (entry.actorName) {
+                    {{ entry.actorName }}
+                  } @else {
+                    <span class="rc-muted">{{ anonymousActorLabel(entry.actorType) }}</span>
+                  }
+                </td>
+                <td>
+                  @if (entry.entityType) {
+                    <span class="adm-entity">{{ entry.entityType | titlecase }}</span>
+                  } @else {
+                    <span class="rc-muted">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

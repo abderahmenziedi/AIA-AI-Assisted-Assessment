@@ -1,0 +1,13 @@
+-- ============================================================================
+-- V1: initial database setup (baseline marker).
+--
+-- Naming convention (binding): V<version>__<snake_case_description>.sql
+-- Migrations are append-only; a published migration is never edited.
+--
+-- No business tables exist yet — the domain schema (users, organizations,
+-- jobs, pipelines, questions, sessions, evidence, scoring, audit...) is
+-- introduced incrementally by its owning roadmap phase, following the data
+-- architecture in docs/architecture/01-product-system-architecture.md §11.
+-- ============================================================================
+
+-- Intentionally empty: establishes the Flyway history baseline.

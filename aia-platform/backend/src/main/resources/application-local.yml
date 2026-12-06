@@ -1,0 +1,23 @@
+# Local development overrides (default profile).
+aia:
+  invitations:
+    # Dev convenience: the log adapter prints the invitation link because
+    # no email provider is wired yet. Local profile only.
+    log-links: true
+  security:
+    rate-limit:
+      # Local demo mode: keep limiter enabled but raise auth thresholds to
+      # avoid frequent 429 during scripted/demo logins.
+      login-ip:
+        limit: 200
+      login-email:
+        limit: 100
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.acadelys.aia: DEBUG

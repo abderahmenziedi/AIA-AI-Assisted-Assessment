@@ -1,0 +1,57 @@
+.jobs-table {
+  overflow: hidden;
+}
+
+.jobs-table__title {
+  margin: 0;
+  padding: var(--aia-space-4) var(--aia-space-4) 0;
+  font-size: var(--aia-text-md);
+  font-weight: 600;
+}
+
+.jobs-table__empty {
+  margin: 0;
+  padding: var(--aia-space-4);
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-muted);
+}
+
+.jobs-table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.jobs-table__sort {
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  padding: 0;
+
+  &:hover,
+  &--active {
+    color: var(--aia-accent);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--aia-focus-ring);
+    border-radius: var(--aia-radius-sm);
+  }
+}
+
+.jobs-table__job {
+  display: block;
+  font-weight: 550;
+}
+
+.jobs-table__status {
+  display: block;
+  font-size: var(--aia-text-xs);
+  color: var(--aia-text-muted);
+  text-transform: capitalize;
+}

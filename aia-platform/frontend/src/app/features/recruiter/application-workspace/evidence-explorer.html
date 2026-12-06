@@ -1,0 +1,256 @@
+<section class="rc-panel wse" aria-labelledby="wse-title">
+  <h3 id="wse-title" class="wse__title">Evidence</h3>
+
+  @if (store.score(); as score) {
+    @if (score.state === 'NOT_STARTED' || score.questions.length === 0) {
+      <p class="rc-muted wse__empty">This assessment has not been evaluated yet.</p>
+    } @else {
+      @if (score.skills.length > 0) {
+        <div class="wse__skill-filter" role="group" aria-label="Filter by skill">
+          @for (skill of score.skills; track skill.slug) {
+            <button
+              type="button"
+              class="wse__chip"
+              [class.wse__chip--active]="skillFilter() === skill.name"
+              [attr.aria-pressed]="skillFilter() === skill.name"
+              (click)="toggleSkill(skill.name)"
+            >
+              {{ skill.name }}
+              @if (skill.percent !== null) {
+                <span class="wse__chip-value">{{ skill.percent | number: '1.0-0' }}%</span>
+              } @else {
+                <span class="wse__chip-value rc-muted">pending</span>
+              }
+            </button>
+          }
+          @if (skillFilter()) {
+            <button type="button" class="rc-btn rc-btn--ghost rc-btn--sm" (click)="skillFilter.set(null)">
+              Clear filter
+            </button>
+          }
+        </div>
+      }
+
+      <div class="wse__questions">
+        @for (question of questions(); track question.questionId) {
+          <div class="wse__question" [class.wse__question--open]="expandedQuestionId() === question.questionId">
+            <button
+              type="button"
+              class="wse__question-row"
+              (click)="toggleQuestion(question.questionId)"
+              [attr.aria-expanded]="expandedQuestionId() === question.questionId"
+            >
+              <span class="wse__question-title">
+                <span class="rc-tag">{{ question.type }}</span>
+                {{ question.title }}
+              </span>
+              <span class="wse__question-facts">
+                <span class="rc-muted">{{ question.evidenceCount }} evidence</span>
+                <span class="wse__question-score">
+                  @switch (question.status) {
+                    @case ('SCORED') {
+                      {{ question.rawScore | number: '1.0-2' }} / {{ question.maxScore | number: '1.0-2' }}
+                    }
+                    @case ('UNANSWERED') {
+                      <span class="rc-badge rc-badge--archived">Unanswered</span>
+                    }
+                    @case ('MANUAL_REVIEW_REQUIRED') {
+                      <span class="rc-badge rc-badge--paused">Needs review</span>
+                    }
+                  }
+                </span>
+              </span>
+            </button>
+
+            @if (expandedQuestionId() === question.questionId) {
+              @if (evidenceFor(question.questionId); as detail) {
+                <div class="wse__evidence">
+                  <p class="rc-muted wse__evidence-method">
+                    {{ methodLabels[detail.method] }} · Step {{ detail.stepOrder }} —
+                    {{ detail.stepTitle }} · Difficulty {{ detail.difficulty }}
+                  </p>
+                  @if (detail.statement) {
+                    <p class="wse__statement">{{ detail.statement }}</p>
+                  }
+
+                  @if (answerPreview(detail).length > 0) {
+                    <div class="wse__answer">
+                      <h4>Candidate answer</h4>
+                      @if (isCodeAnswer(detail)) {
+                        <pre class="wse__code">{{ answerPreview(detail)[0] }}</pre>
+                      } @else {
+                        <ul>
+                          @for (line of answerPreview(detail); track line) {
+                            <li>{{ line }}</li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                  }
+
+                  @if (detailEntries(detail).length > 0) {
+                    <dl class="wse__detail">
+                      @for (entry of detailEntries(detail); track entry.key) {
+                        <div>
+                          <dt>{{ entry.key }}</dt>
+                          <dd>{{ entry.value }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  }
+
+                  @for (item of detail.items; track item.summary) {
+                    <div class="wse__evidence-item">
+                      <span class="rc-tag">{{ item.type }}</span>
+                      <span>{{ item.summary }}</span>
+                      @if (item.codeRun; as run) {
+                        <span class="rc-muted">
+                          {{ run.language }} · {{ run.status }}
+                          @if (run.testsTotal !== null) {
+                            · {{ run.testsPassed }}/{{ run.testsTotal }} tests
+                          }
+                        </span>
+                      }
+                    </div>
+                  }
+
+                  @if (aiAssistApplicable(detail)) {
+                    <div class="wse__ai-assist">
+                      @switch (qrocAssistFor(detail.questionId)) {
+                        @case (null) {
+                          <button
+                            type="button"
+                            class="rc-btn rc-btn--sm"
+                            (click)="requestQrocAssist(detail.questionId)"
+                          >
+                            AI review suggestion
+                          </button>
+                        }
+                        @case ('loading') {
+                          <span class="rc-muted">Generating AI suggestion…</span>
+                        }
+                        @case ('error') {
+                          <span class="rc-muted">
+                            AI suggestion unavailable — the manual review remains authoritative.
+                          </span>
+                          <button
+                            type="button"
+                            class="rc-btn rc-btn--sm"
+                            (click)="requestQrocAssist(detail.questionId)"
+                          >
+                            Retry
+                          </button>
+                        }
+                        @default {
+                          @if (qrocAssistFor(detail.questionId); as suggestion) {
+                            @if (suggestion !== 'loading' && suggestion !== 'error') {
+                              <div class="wse__ai-result">
+                                <div class="wse__ai-head">
+                                  <span [class]="similarityBadges[suggestion.similarity]">
+                                    {{ similarityLabels[suggestion.similarity] }}
+                                  </span>
+                                  <span class="rc-badge rc-badge--draft">AI-assisted</span>
+                                </div>
+                                <p>{{ suggestion.rationale }}</p>
+                                <p class="rc-muted">
+                                  <strong>Reviewer focus:</strong> {{ suggestion.reviewerFocus }}
+                                </p>
+                                <p class="rc-muted wse__ai-note">
+                                  Advisory only — the deterministic matcher and your rubric
+                                  evaluation decide the score. Model
+                                  {{ suggestion.provenance.model }} ·
+                                  {{ suggestion.provenance.generatedAt | date: 'short' }}.
+                                </p>
+                              </div>
+                            }
+                          }
+                        }
+                      }
+                    </div>
+                  }
+
+                  @if (detail.reviewable && detail.rubric) {
+                    <div class="wse__rubric">
+                      <h4>
+                        Manual rubric evaluation
+                        @if (detail.manualEvaluation; as saved) {
+                          <span class="rc-badge rc-badge--open">
+                            Saved — {{ saved.percent | number: '1.0-2' }}%
+                            @if (saved.reviewerName) {
+                              by {{ saved.reviewerName }}
+                            }
+                          </span>
+                        } @else {
+                          <span class="rc-badge rc-badge--paused">Waiting for recruiter evaluation</span>
+                        }
+                      </h4>
+                      @for (criterion of detail.rubric; track criterion.id) {
+                        <div class="wse__criterion">
+                          <div class="wse__criterion-label">
+                            <span>{{ criterion.label }}</span>
+                            @if (criterion.description) {
+                              <span class="rc-muted">{{ criterion.description }}</span>
+                            }
+                          </div>
+                          <input
+                            type="number"
+                            class="rc-input wse__criterion-score"
+                            min="0"
+                            [max]="criterion.maxScore"
+                            [value]="criterionDraft(question.questionId, criterion.id).score"
+                            (input)="onCriterionScore(question.questionId, criterion.id, $event)"
+                            [attr.aria-label]="criterion.label + ' score (0–' + criterion.maxScore + ')'"
+                          />
+                          <span class="rc-muted">/ {{ criterion.maxScore }}</span>
+                          <input
+                            type="text"
+                            class="rc-input wse__criterion-note"
+                            placeholder="Note (optional)"
+                            [value]="criterionDraft(question.questionId, criterion.id).note"
+                            (input)="onCriterionNote(question.questionId, criterion.id, $event)"
+                            [attr.aria-label]="criterion.label + ' note'"
+                          />
+                        </div>
+                      }
+                      <textarea
+                        class="rc-textarea"
+                        rows="2"
+                        placeholder="Overall note (optional)"
+                        [value]="overallNoteFor(question.questionId)"
+                        (input)="onOverallNote(question.questionId, $event)"
+                        aria-label="Overall note"
+                      ></textarea>
+                      <div class="wse__rubric-actions">
+                        <button
+                          type="button"
+                          class="rc-btn rc-btn--primary rc-btn--sm"
+                          [disabled]="!rubricComplete(detail) || store.busy() !== null"
+                          (click)="submitRubric(detail)"
+                        >
+                          {{ store.busy() === 'rubric' || store.busy() === 'recalculate' ? 'Saving…' : 'Save evaluation' }}
+                        </button>
+                        <span class="rc-muted">Recalculates the score immediately.</span>
+                      </div>
+                    </div>
+                  }
+
+                  @if (detail.answer?.submittedAt; as submittedAt) {
+                    <p class="rc-muted wse__submitted">
+                      Submitted {{ submittedAt | date: 'MMM d, y, HH:mm' }}
+                    </p>
+                  }
+                </div>
+              } @else {
+                <div class="wse__evidence rc-muted">Loading evidence…</div>
+              }
+            }
+          </div>
+        } @empty {
+          <p class="rc-muted wse__empty">No question matches this skill.</p>
+        }
+      </div>
+    }
+  } @else {
+    <p class="rc-muted wse__empty">This assessment has not been evaluated yet.</p>
+  }
+</section>

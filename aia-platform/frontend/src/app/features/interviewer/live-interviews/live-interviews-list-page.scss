@@ -1,0 +1,40 @@
+.interviews__skeletons {
+  padding: 1rem 1.5rem;
+}
+
+.interviews__skeleton-row {
+  display: grid;
+  grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr;
+  gap: var(--aia-space-4);
+  padding: var(--aia-space-4) 0;
+  align-items: center;
+  border-bottom: 1px solid var(--aia-border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  @media (max-width: 720px) {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+
+.interviews__row {
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--aia-accent-subtle);
+  }
+}
+
+.interviews__candidate {
+  font-weight: 550;
+}
+
+.interviews__hint {
+  padding: var(--aia-space-3) var(--aia-space-6);
+  border-top: 1px solid var(--aia-border);
+  color: var(--aia-text-secondary);
+  font-size: var(--aia-text-xs);
+}

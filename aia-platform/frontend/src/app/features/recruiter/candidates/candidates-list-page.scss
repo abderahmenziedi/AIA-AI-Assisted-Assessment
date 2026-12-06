@@ -1,0 +1,55 @@
+.cdl__toolbar {
+  display: flex;
+  gap: var(--aia-space-3);
+  margin-bottom: var(--aia-space-4);
+}
+
+.cdl__search {
+  flex: 1;
+  max-width: 360px;
+}
+
+.cdl__skeletons {
+  padding: var(--aia-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-4);
+}
+
+.cdl__skeleton-row {
+  display: flex;
+  gap: var(--aia-space-4);
+}
+
+.cdl__name {
+  font-weight: 550;
+}
+
+.cdl__sort {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--aia-text);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--aia-focus-ring);
+    border-radius: var(--aia-radius-sm);
+  }
+}
+
+.cdl__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--aia-space-4);
+  margin-top: var(--aia-space-4);
+}

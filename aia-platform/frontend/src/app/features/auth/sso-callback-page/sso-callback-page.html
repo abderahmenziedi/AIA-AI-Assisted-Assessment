@@ -1,0 +1,20 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <span class="auth-brand"><span class="auth-brand-mark">A</span> Acadelys Interview Automator</span>
+
+    @if (authenticated()) {
+      <h1 class="auth-title">Signed in</h1>
+      <p class="auth-subtitle">Taking you to your workspace…</p>
+    } @else if (failed()) {
+      <h1 class="auth-title">Sign-in incomplete</h1>
+      <p class="auth-subtitle">
+        The sign-in was cancelled or could not be completed. No changes were made to your account.
+      </p>
+      <a class="auth-submit" routerLink="/auth/login">Back to sign in</a>
+    } @else {
+      <h1 class="auth-title">Signing you in…</h1>
+      <p class="auth-subtitle">Resuming your secure session.</p>
+      <a class="auth-submit" routerLink="/auth/login">Back to sign in</a>
+    }
+  </div>
+</div>

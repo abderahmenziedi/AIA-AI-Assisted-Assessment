@@ -1,0 +1,383 @@
+// ============================================================================
+// Recruiter portal shared primitives — built strictly on the AIA tokens.
+// Restrained surfaces, subtle borders, meaning-only color.
+// ============================================================================
+
+.rc-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--aia-space-8) var(--aia-space-6) var(--aia-space-12);
+  font-family: var(--aia-font-sans);
+  color: var(--aia-text);
+}
+
+.rc-page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--aia-space-4);
+  margin-bottom: var(--aia-space-6);
+}
+
+.rc-page__title {
+  margin: 0;
+  font-size: var(--aia-text-2xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.rc-page__subtitle {
+  margin: var(--aia-space-1) 0 0;
+  font-size: var(--aia-text-md);
+  color: var(--aia-text-secondary);
+}
+
+// ---- Buttons ---------------------------------------------------------------
+
+.rc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aia-space-2);
+  padding: 0 var(--aia-space-4);
+  height: 34px;
+  border-radius: var(--aia-radius-md);
+  border: 1px solid var(--aia-border-strong);
+  background: var(--aia-surface);
+  color: var(--aia-text);
+  font-family: inherit;
+  font-size: var(--aia-text-sm);
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--aia-duration-fast) var(--aia-ease),
+    border-color var(--aia-duration-fast) var(--aia-ease),
+    color var(--aia-duration-fast) var(--aia-ease);
+
+  &:hover:not(:disabled) {
+    border-color: var(--aia-text-muted);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--aia-focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.rc-btn--primary {
+  background: var(--aia-accent);
+  border-color: var(--aia-accent);
+  color: var(--aia-accent-contrast);
+
+  &:hover:not(:disabled) {
+    background: var(--aia-accent-hover);
+    border-color: var(--aia-accent-hover);
+  }
+}
+
+.rc-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--aia-text-secondary);
+
+  &:hover:not(:disabled) {
+    background: var(--aia-accent-subtle);
+    color: var(--aia-text);
+    border-color: transparent;
+  }
+}
+
+.rc-btn--danger {
+  color: var(--aia-negative);
+
+  &:hover:not(:disabled) {
+    border-color: var(--aia-negative);
+  }
+}
+
+.rc-btn--warning {
+  color: var(--aia-warning);
+
+  &:hover:not(:disabled) {
+    border-color: var(--aia-warning);
+    background: color-mix(in srgb, var(--aia-warning) 8%, transparent);
+  }
+}
+
+.rc-btn--success {
+  color: var(--aia-positive);
+
+  &:hover:not(:disabled) {
+    border-color: var(--aia-positive);
+    background: color-mix(in srgb, var(--aia-positive) 8%, transparent);
+  }
+}
+
+.rc-btn--sm {
+  height: 28px;
+  padding: 0 var(--aia-space-3);
+  font-size: var(--aia-text-xs);
+}
+
+// ---- Status badges -----------------------------------------------------------
+
+.rc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 var(--aia-space-2);
+  border-radius: var(--aia-radius-full);
+  font-size: var(--aia-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid var(--aia-border);
+  color: var(--aia-text-secondary);
+  background: var(--aia-surface);
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--aia-text-muted);
+  }
+}
+
+.rc-badge--open::before {
+  background: var(--aia-positive);
+}
+
+.rc-badge--paused::before {
+  background: var(--aia-warning);
+}
+
+.rc-badge--closed::before {
+  background: var(--aia-negative);
+}
+
+.rc-badge--draft::before {
+  background: var(--aia-info);
+}
+
+.rc-badge--archived {
+  color: var(--aia-text-muted);
+  border-style: dashed;
+}
+
+.rc-badge--active-version {
+  color: var(--aia-accent);
+  border-color: var(--aia-accent);
+  background: var(--aia-accent-subtle);
+
+  &::before {
+    background: var(--aia-accent);
+  }
+}
+
+// ---- Panels / tables ---------------------------------------------------------
+
+.rc-panel {
+  background: var(--aia-surface);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-lg);
+  transition:
+    border-color var(--aia-duration-fast) var(--aia-ease),
+    box-shadow var(--aia-duration-fast) var(--aia-ease);
+}
+
+// Dense tables never crush into unreadable columns on small screens —
+// the panel scrolls horizontally instead (rows stay compact and scannable).
+@media (max-width: 720px) {
+  .rc-panel:has(> .rc-table) {
+    overflow-x: auto;
+  }
+
+  .rc-panel > .rc-table {
+    min-width: 560px;
+  }
+}
+
+.rc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--aia-text-sm);
+
+  th {
+    text-align: left;
+    padding: var(--aia-space-3) var(--aia-space-4);
+    color: var(--aia-text-muted);
+    font-weight: 550;
+    font-size: var(--aia-text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--aia-border);
+  }
+
+  td {
+    padding: var(--aia-space-3) var(--aia-space-4);
+    border-bottom: 1px solid var(--aia-border);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr {
+    cursor: pointer;
+    transition: background var(--aia-duration-fast) var(--aia-ease);
+
+    &:hover,
+    &:focus-within {
+      background: var(--aia-accent-subtle);
+    }
+  }
+}
+
+// ---- Forms --------------------------------------------------------------------
+
+.rc-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-1);
+  margin-bottom: var(--aia-space-4);
+
+  label {
+    font-size: var(--aia-text-sm);
+    font-weight: 550;
+    color: var(--aia-text-secondary);
+  }
+}
+
+.rc-input,
+.rc-select,
+.rc-textarea {
+  font-family: inherit;
+  font-size: var(--aia-text-md);
+  color: var(--aia-text);
+  background: var(--aia-surface);
+  border: 1px solid var(--aia-border-strong);
+  border-radius: var(--aia-radius-md);
+  padding: 0 var(--aia-space-3);
+  height: 36px;
+  transition: border-color var(--aia-duration-fast) var(--aia-ease);
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--aia-accent);
+    box-shadow: var(--aia-focus-ring);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--aia-negative);
+  }
+}
+
+.rc-textarea {
+  height: auto;
+  min-height: 120px;
+  padding: var(--aia-space-2) var(--aia-space-3);
+  resize: vertical;
+}
+
+.rc-field__error {
+  font-size: var(--aia-text-xs);
+  color: var(--aia-negative);
+}
+
+.rc-form-error {
+  padding: var(--aia-space-3) var(--aia-space-4);
+  margin-bottom: var(--aia-space-4);
+  border: 1px solid var(--aia-negative);
+  border-radius: var(--aia-radius-md);
+  background: color-mix(in srgb, var(--aia-negative) 6%, transparent);
+  color: var(--aia-negative);
+  font-size: var(--aia-text-sm);
+}
+
+// ---- Empty / loading / info states ---------------------------------------------
+
+.rc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--aia-space-3);
+  padding: var(--aia-space-12) var(--aia-space-6);
+  text-align: center;
+
+  h3 {
+    margin: 0;
+    font-size: var(--aia-text-lg);
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    max-width: 420px;
+    color: var(--aia-text-secondary);
+    font-size: var(--aia-text-md);
+  }
+}
+
+.rc-skeleton {
+  display: block;
+  height: 14px;
+  border-radius: var(--aia-radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--aia-border) 25%,
+    var(--aia-bg) 50%,
+    var(--aia-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: rc-shimmer 1.4s infinite;
+}
+
+@keyframes rc-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.rc-notice {
+  display: flex;
+  gap: var(--aia-space-3);
+  align-items: baseline;
+  padding: var(--aia-space-3) var(--aia-space-4);
+  border: 1px solid var(--aia-border);
+  border-left: 3px solid var(--aia-info);
+  border-radius: var(--aia-radius-md);
+  background: var(--aia-surface);
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-secondary);
+}
+
+// ---- Misc -----------------------------------------------------------------------
+
+.rc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aia-space-2);
+}
+
+.rc-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--aia-space-2);
+  border-radius: var(--aia-radius-sm);
+  background: var(--aia-accent-subtle);
+  color: var(--aia-accent);
+  font-size: var(--aia-text-xs);
+  font-weight: 550;
+}
+
+.rc-muted {
+  color: var(--aia-text-muted);
+}

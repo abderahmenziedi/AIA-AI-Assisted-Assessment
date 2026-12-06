@@ -1,0 +1,35 @@
+<section class="rc-panel wst" aria-labelledby="wst-title">
+  <h3 id="wst-title" class="wst__title">Activity</h3>
+
+  @if (store.timeline(); as events) {
+    @if (events.length === 0) {
+      <p class="rc-muted wst__empty">No activity recorded yet.</p>
+    } @else {
+      <ol class="wst__list">
+        @for (event of events; track event.type + event.at) {
+          <li class="wst__event">
+            <span class="wst__dot" [class]="'wst__dot--' + kindOf(event.type)" aria-hidden="true"></span>
+            <div class="wst__content">
+              <div class="wst__head">
+                <span class="wst__summary">{{ event.summary }}</span>
+                <time class="rc-muted wst__time">{{ event.at | date: 'MMM d, y · HH:mm' }}</time>
+              </div>
+              @if (event.detail) {
+                <span class="wst__detail">{{ event.detail }}</span>
+              }
+              @if (event.actorName) {
+                <span class="rc-muted wst__actor">{{ event.actorName }}</span>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  } @else {
+    <div class="wst__skeletons" aria-hidden="true">
+      <span class="rc-skeleton" style="width: 100%; height: 36px"></span>
+      <span class="rc-skeleton" style="width: 90%; height: 36px"></span>
+      <span class="rc-skeleton" style="width: 95%; height: 36px"></span>
+    </div>
+  }
+</section>

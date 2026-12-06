@@ -1,0 +1,285 @@
+<div class="rc-page ws">
+  @if (store.workspace(); as workspace) {
+    <a class="ws__back rc-muted" [routerLink]="['/recruiter/jobs', workspace.job.id, 'candidates']">
+      ← {{ workspace.job.title }} — candidates
+    </a>
+  } @else {
+    <a class="ws__back rc-muted" routerLink="/recruiter/candidates">← Candidates</a>
+  }
+
+  @if (store.loading()) {
+    <div class="ws__skeletons" aria-hidden="true">
+      <span class="rc-skeleton" style="width: 45%; height: 32px"></span>
+      <span class="rc-skeleton" style="width: 100%; height: 120px"></span>
+      <span class="rc-skeleton" style="width: 100%; height: 72px"></span>
+      <span class="rc-skeleton" style="width: 100%; height: 160px"></span>
+    </div>
+  } @else if (store.error(); as message) {
+    <div class="rc-form-error" role="alert">
+      {{ message }}
+      <button type="button" class="rc-btn rc-btn--sm" (click)="reload()">Retry</button>
+    </div>
+  } @else if (store.workspace(); as workspace) {
+    <!-- ============================== HEADER ============================== -->
+    <header class="ws__header">
+      <div class="ws__identity">
+        <h1 class="rc-page__title">{{ workspace.candidate.fullName }}</h1>
+        <p class="rc-page__subtitle">
+          {{ workspace.candidate.email }} · {{ workspace.job.title }}
+          @if (workspace.job.seniority) {
+            · {{ workspace.job.seniority }}
+          }
+        </p>
+        <div class="ws__badges">
+          <span class="rc-badge" [class]="statusBadges[workspace.status]">
+            {{ statusLabels[workspace.status] }}
+          </span>
+          @if (workspace.assessment; as assessment) {
+            <span class="rc-badge rc-badge--draft">
+              {{ assessmentLabels[assessment.status] }}
+            </span>
+          }
+          <span class="ws__stage rc-muted">{{ currentStage() }}</span>
+        </div>
+      </div>
+      <div class="ws__actions">
+        <button
+          type="button"
+          class="rc-btn rc-btn--sm"
+          [disabled]="schedulingLive() || !canScheduleLiveInterview()"
+          [title]="
+            canScheduleLiveInterview()
+              ? 'Create a live interview for this accepted application'
+              : 'The candidate must accept the invitation before scheduling a live interview'
+          "
+          (click)="scheduleLiveInterview()"
+        >
+          {{ schedulingLive() ? 'Scheduling…' : 'Schedule live interview' }}
+        </button>
+        @if (!canScheduleLiveInterview()) {
+          <span class="rc-muted" role="status">
+            Candidate must accept the invitation before a live interview can be scheduled.
+          </span>
+        }
+        @if (moveTargets().length > 0) {
+          <div class="ws__move">
+            <button
+              type="button"
+              class="rc-btn rc-btn--sm"
+              [attr.aria-expanded]="moveOpen()"
+              [disabled]="store.busy() !== null"
+              (click)="moveOpen.set(!moveOpen())"
+            >
+              Move…
+            </button>
+            @if (moveOpen()) {
+              <div class="ws__move-menu rc-panel" role="menu">
+                @for (target of moveTargets(); track target) {
+                  <button type="button" class="ws__move-item" role="menuitem" (click)="move(target)">
+                    {{ statusLabels[target] }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+        <button type="button" class="rc-btn rc-btn--sm" (click)="focusNotes()">Add note</button>
+        <a
+          class="rc-btn rc-btn--sm"
+          [routerLink]="['/recruiter/applications', workspace.id, 'evaluation']"
+        >
+          Full evaluation
+        </a>
+        <a
+          class="rc-btn rc-btn--sm rc-btn--ghost"
+          [routerLink]="['/recruiter/applications', workspace.id, 'report']"
+        >
+          Evaluation report
+        </a>
+      </div>
+    </header>
+
+    <!-- ============================== SUMMARY ============================= -->
+    <section class="rc-panel ws__summary" aria-label="Candidate summary">
+      <div class="ws__summary-score">
+        @if (workspace.score; as score) {
+          @if (score.totalPercent !== null) {
+            <span class="ws__score-value">
+              {{ score.totalPercent | number: '1.0-2' }}<small>%</small>
+            </span>
+          } @else {
+            <span class="ws__score-value ws__score-value--pending">—</span>
+          }
+          <div class="ws__score-meta">
+            @if (score.overriddenVerdict ?? score.verdict; as verdict) {
+              <span class="rc-badge" [class]="verdictBadges[verdict]">
+                {{ verdictLabels[verdict] }}
+              </span>
+            }
+            <span class="rc-badge" [class]="stateBadges[score.state]">
+              {{ stateLabels[score.state] }}
+            </span>
+          </div>
+        } @else {
+          <span class="ws__score-value ws__score-value--pending">—</span>
+          <div class="ws__score-meta">
+            <span class="rc-badge rc-badge--draft">Not evaluated yet</span>
+          </div>
+        }
+      </div>
+      <dl class="ws__facts">
+        <div>
+          <dt>Application</dt>
+          <dd>{{ workspace.createdAt | date: 'MMM d, y' }}</dd>
+        </div>
+        <div>
+          <dt>Assessment</dt>
+          <dd>
+            @if (workspace.assessment; as assessment) {
+              {{ assessmentLabels[assessment.status] }}
+            } @else {
+              <span class="rc-muted">Not started</span>
+            }
+          </dd>
+        </div>
+        @if (workspace.score; as score) {
+          <div>
+            <dt>Evaluation</dt>
+            <dd>{{ score.evaluatedSkillCount }} / {{ score.skillCount }} skills</dd>
+          </div>
+          @if (score.pendingReviewCount > 0) {
+            <div>
+              <dt>Pending review</dt>
+              <dd>{{ score.pendingReviewCount }} question(s)</dd>
+            </div>
+          }
+        }
+        <div>
+          <dt>Decision</dt>
+          <dd>
+            @if (workspace.decision.current; as current) {
+              <span class="rc-badge" [class]="decisionBadges[current.decision]">
+                {{ decisionLabels[current.decision] }}
+              </span>
+            } @else {
+              <span class="rc-muted">None yet</span>
+            }
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- ========================= PIPELINE PROGRESS ======================== -->
+    <section class="rc-panel ws__pipeline" aria-label="Pipeline progress">
+      @if (workspace.assessment; as assessment) {
+        <ol class="ws__steps">
+          @for (step of assessment.steps; track step.order) {
+            <li
+              class="ws__step"
+              [class.ws__step--done]="step.status === 'COMPLETED'"
+              [class.ws__step--active]="step.status === 'IN_PROGRESS' || step.status === 'AVAILABLE'"
+            >
+              <span class="ws__step-marker" aria-hidden="true">
+                @switch (step.status) {
+                  @case ('COMPLETED') {
+                    ✓
+                  }
+                  @case ('IN_PROGRESS') {
+                    ●
+                  }
+                  @case ('AVAILABLE') {
+                    ●
+                  }
+                  @default {
+                    ○
+                  }
+                }
+              </span>
+              <span class="ws__step-title">{{ step.title }}</span>
+              <span class="rc-muted ws__step-status">
+                @if (step.status === 'COMPLETED' && step.completedAt) {
+                  {{ step.completedAt | date: 'MMM d' }}
+                } @else {
+                  {{ stepLabel(step.status) }}
+                }
+              </span>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="rc-muted ws__pipeline-empty">
+          The assessment pipeline starts when the candidate accepts the invitation.
+        </p>
+      }
+    </section>
+
+    <!-- =============================== SKILLS ============================= -->
+    @if (store.score(); as score) {
+      @if (score.skills.length > 0) {
+        <section class="ws__section" aria-label="Skill breakdown">
+          <h2 class="ws__section-title">Skills</h2>
+          <div class="ws__skills">
+            @for (skill of score.skills; track skill.slug) {
+              <button type="button" class="rc-panel ws__skill" (click)="openSkill(skill.name)">
+                <div class="ws__skill-head">
+                  <span class="ws__skill-name">{{ skill.name }}</span>
+                  <span class="ws__skill-value">
+                    @if (skill.percent !== null) {
+                      {{ skill.percent | number: '1.0-2' }}%
+                    } @else {
+                      <span class="rc-muted">Pending review</span>
+                    }
+                  </span>
+                </div>
+                <div
+                  class="ws__bar"
+                  role="progressbar"
+                  [attr.aria-valuenow]="skill.percent ?? 0"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-label]="skill.name"
+                >
+                  <div class="ws__bar-fill" [style.width.%]="barWidth(skill.percent)"></div>
+                </div>
+                <p class="rc-muted ws__skill-meta">
+                  Weight {{ skill.weight | number: '1.0-2' }} · {{ skill.questionCount }}
+                  question(s)
+                  @if (skill.evaluatedPercent !== null && skill.evaluatedPercent < 100) {
+                    · {{ skill.evaluatedPercent | number: '1.0-0' }}% evaluated
+                  }
+                </p>
+              </button>
+            }
+          </div>
+        </section>
+      }
+    }
+
+    <!-- ========================= AI SUMMARY (P12) ========================= -->
+    <aia-ai-summary-card />
+
+    <!-- ======================== INTEGRITY (P15) ========================== -->
+    @if (store.integrity(); as integrityView) {
+      <aia-integrity-card
+        [integrity]="integrityView"
+        (resolved)="store.reloadIntegrity()"
+      />
+    }
+
+    <!-- ============================== EVIDENCE ============================ -->
+    <section id="ws-evidence" class="ws__section" aria-label="Evidence">
+      <aia-evidence-explorer />
+    </section>
+
+    <!-- =============================== REVIEW ============================= -->
+    <section id="ws-review" class="ws__section ws__review" aria-label="Review">
+      <aia-recruiter-notes class="ws__review-notes" />
+      <aia-decision-panel class="ws__review-decision" />
+    </section>
+
+    <!-- ============================== ACTIVITY ============================ -->
+    <section class="ws__section" aria-label="Activity">
+      <aia-application-timeline />
+    </section>
+  }
+</div>

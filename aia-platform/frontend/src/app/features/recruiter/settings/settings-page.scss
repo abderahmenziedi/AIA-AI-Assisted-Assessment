@@ -1,0 +1,127 @@
+.set-page {
+  max-width: 920px;
+}
+
+.set-section {
+  padding: var(--aia-space-5);
+  margin-bottom: var(--aia-space-4);
+}
+
+.set-section__title {
+  margin: 0 0 var(--aia-space-3);
+  font-size: var(--aia-text-md);
+  font-weight: 600;
+}
+
+.set-section__subtitle {
+  margin: calc(-1 * var(--aia-space-2)) 0 var(--aia-space-4);
+  font-size: var(--aia-text-sm);
+}
+
+.set-facts {
+  display: flex;
+  gap: var(--aia-space-8);
+  flex-wrap: wrap;
+  margin: 0 0 var(--aia-space-4);
+
+  dt {
+    font-size: var(--aia-text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--aia-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--aia-text-sm);
+    font-weight: 550;
+  }
+}
+
+.set-rename {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--aia-space-3);
+  flex-wrap: wrap;
+}
+
+.set-rename__field {
+  margin-bottom: 0;
+  flex: 1 1 260px;
+  max-width: 360px;
+
+  > span {
+    font-size: var(--aia-text-sm);
+    font-weight: 550;
+    color: var(--aia-text-secondary);
+  }
+}
+
+.set-hint {
+  margin: 0;
+  font-size: var(--aia-text-sm);
+}
+
+.set-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-3);
+  padding: var(--aia-space-2) 0;
+}
+
+.set-members-wrapper {
+  overflow-x: auto;
+}
+
+.set-members tbody tr {
+  cursor: default;
+}
+
+.set-member-name {
+  font-weight: 550;
+}
+
+.set-ai {
+  display: flex;
+  align-items: center;
+  gap: var(--aia-space-3);
+  margin-bottom: var(--aia-space-3);
+}
+
+.set-ai__model {
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-secondary);
+}
+
+.set-theme {
+  display: flex;
+  gap: var(--aia-space-2);
+  flex-wrap: wrap;
+}
+
+.set-theme__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aia-space-2);
+  padding: var(--aia-space-2) var(--aia-space-4);
+  border: 1px solid var(--aia-border-strong);
+  border-radius: var(--aia-radius-md);
+  background: var(--aia-surface);
+  font-size: var(--aia-text-sm);
+  font-weight: 550;
+  cursor: pointer;
+
+  input {
+    accent-color: var(--aia-accent);
+  }
+
+  &:focus-within {
+    box-shadow: var(--aia-focus-ring);
+  }
+}
+
+.set-theme__option--active {
+  border-color: var(--aia-accent);
+  background: var(--aia-accent-subtle);
+  color: var(--aia-accent);
+}

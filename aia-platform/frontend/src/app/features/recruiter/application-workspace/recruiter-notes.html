@@ -1,0 +1,112 @@
+<section class="rc-panel wsn" aria-labelledby="wsn-title">
+  <h3 id="wsn-title" class="wsn__title">Recruiter notes</h3>
+  <p class="rc-muted wsn__hint">Internal to your team — candidates never see these.</p>
+
+  @if (store.notes(); as notes) {
+    @if (notes.length === 0) {
+      <p class="rc-muted wsn__empty">No recruiter notes yet.</p>
+    } @else {
+      <ul class="wsn__list">
+        @for (note of notes; track note.id) {
+          <li class="wsn__note">
+            <div class="wsn__meta">
+              <span class="wsn__author">{{ note.authorName ?? 'Unknown' }}</span>
+              <span class="rc-muted">
+                {{ note.createdAt | date: 'MMM d · HH:mm' }}
+                @if (note.updatedAt) {
+                  · edited
+                }
+              </span>
+            </div>
+
+            @if (editingId() === note.id) {
+              <textarea
+                class="rc-textarea"
+                rows="3"
+                [value]="editDraft()"
+                (input)="editDraftChanged($event)"
+                aria-label="Edit note"
+              ></textarea>
+              <div class="wsn__actions">
+                <button type="button" class="rc-btn rc-btn--ghost rc-btn--sm" (click)="cancelEdit()">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  class="rc-btn rc-btn--primary rc-btn--sm"
+                  [disabled]="editDraft().trim() === '' || store.busy() !== null"
+                  (click)="saveEdit()"
+                >
+                  Save
+                </button>
+              </div>
+            } @else {
+              <p class="wsn__body">{{ note.body }}</p>
+              @if (note.editable) {
+                <div class="wsn__actions">
+                  @if (confirmingDeleteId() === note.id) {
+                    <span class="rc-muted">Delete this note?</span>
+                    <button
+                      type="button"
+                      class="rc-btn rc-btn--danger rc-btn--sm"
+                      [disabled]="store.busy() !== null"
+                      (click)="deleteNote(note.id)"
+                    >
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      class="rc-btn rc-btn--ghost rc-btn--sm"
+                      (click)="confirmingDeleteId.set(null)"
+                    >
+                      Keep
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="rc-btn rc-btn--ghost rc-btn--sm"
+                      (click)="startEdit(note.id, note.body)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="rc-btn rc-btn--ghost rc-btn--sm"
+                      (click)="confirmDelete(note.id)"
+                    >
+                      Delete
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <span class="rc-skeleton" style="width: 100%; height: 56px" aria-hidden="true"></span>
+  }
+
+  <div class="wsn__composer">
+    <textarea
+      #composer
+      class="rc-textarea"
+      rows="2"
+      placeholder="Add a note…"
+      [value]="draft()"
+      (input)="draftChanged($event)"
+      aria-label="Write a note"
+    ></textarea>
+    <div class="wsn__actions">
+      <button
+        type="button"
+        class="rc-btn rc-btn--primary rc-btn--sm"
+        [disabled]="draft().trim() === '' || store.busy() !== null"
+        (click)="save()"
+      >
+        {{ store.busy() === 'note' ? 'Saving…' : 'Save note' }}
+      </button>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,87 @@
+<div class="rc-page">
+  <a routerLink="/recruiter/candidates" class="cdd__back rc-muted">← Candidates</a>
+
+  @if (loading()) {
+    <div class="cdd__skeletons" aria-hidden="true">
+      <span class="rc-skeleton" style="width: 40%; height: 24px"></span>
+      <span class="rc-skeleton" style="width: 25%"></span>
+      <span class="rc-skeleton" style="width: 100%; height: 120px"></span>
+    </div>
+  } @else if (error(); as message) {
+    <div class="rc-form-error" role="alert">
+      {{ message }}
+      <button type="button" class="rc-btn rc-btn--sm" (click)="load()">Retry</button>
+    </div>
+  } @else if (candidate(); as person) {
+    <header class="rc-page__header cdd__header">
+      <div>
+        <h1 class="rc-page__title">{{ person.fullName }}</h1>
+        <p class="rc-page__subtitle">
+          {{ person.email }}
+          @if (person.phone) {
+            · {{ person.phone }}
+          }
+          · Added {{ person.createdAt | date: 'MMM d, y' }}
+        </p>
+      </div>
+    </header>
+
+    <section class="cdd__section">
+      <h2 class="cdd__section-title">Applications</h2>
+      @if (person.applications.length === 0) {
+        <div class="rc-panel">
+          <div class="rc-empty">
+            <h3>No applications</h3>
+            <p>This candidate has no application in your organization.</p>
+          </div>
+        </div>
+      } @else {
+        @for (application of person.applications; track application.id) {
+          <article class="rc-panel cdd__application">
+            <div class="cdd__application-head">
+              <div>
+                <a
+                  class="cdd__job-link"
+                  [routerLink]="['/recruiter/jobs', application.job.id, 'candidates']"
+                >
+                  {{ application.job.title }}
+                </a>
+                <span class="rc-muted cdd__application-meta">
+                  Applied {{ application.createdAt | date: 'MMM d, y' }}
+                  @if (application.updatedAt) {
+                    · Updated {{ application.updatedAt | date: 'MMM d, y' }}
+                  }
+                </span>
+              </div>
+              <div class="cdd__badges">
+                <span class="rc-badge" [class]="statusBadges[application.status]">
+                  {{ statusLabels[application.status] }}
+                </span>
+                @if (application.invitation; as invitation) {
+                  <span class="rc-badge" [class]="invitationBadges[invitation.status]">
+                    {{ invitationLabels[invitation.status] }}
+                  </span>
+                }
+              </div>
+            </div>
+            <aia-invitation-panel [application]="application" (changed)="load()" />
+            <div class="cdd__future">
+              <a
+                class="rc-btn rc-btn--sm rc-btn--primary"
+                [routerLink]="['/recruiter/applications', application.id]"
+              >
+                Open workspace
+              </a>
+              <a
+                class="rc-btn rc-btn--sm"
+                [routerLink]="['/recruiter/applications', application.id, 'evaluation']"
+              >
+                Evaluation &amp; score
+              </a>
+            </div>
+          </article>
+        }
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,112 @@
+<div class="rc-page rep-page">
+  <header class="rc-page__header">
+    <div>
+      <h1 class="rc-page__title">Reports</h1>
+      <p class="rc-page__subtitle">
+        Export your hiring data for analysis outside AIA — one CSV row per application, or a
+        printable PDF report, one page per application.
+      </p>
+    </div>
+  </header>
+
+  <section class="rc-panel rep-export" aria-labelledby="rep-export-title">
+    <h2 class="rep-section-title" id="rep-export-title">Applications export</h2>
+    <p class="rep-section-subtitle rc-muted">
+      Every application created in your organization, optionally narrowed to one job and a
+      creation-date window. Dates are interpreted in the platform clock (UTC).
+    </p>
+
+    <form class="rep-form" aria-label="Export filters">
+      <label class="rep-filter">
+        <span>Job</span>
+        <select
+          class="rc-select"
+          aria-label="Job filter"
+          [disabled]="exporting()"
+          (change)="onJob($any($event.target).value)"
+        >
+          <option value="" [selected]="jobId() === ''">All jobs</option>
+          @for (job of jobs(); track job.id) {
+            <option [value]="job.id" [selected]="job.id === jobId()">{{ job.title }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="rep-filter">
+        <span>From</span>
+        <input
+          type="date"
+          class="rc-input"
+          aria-label="From date"
+          [disabled]="exporting()"
+          (change)="onFrom($any($event.target).value)"
+        />
+      </label>
+
+      <label class="rep-filter">
+        <span>To</span>
+        <input
+          type="date"
+          class="rc-input"
+          aria-label="To date"
+          [disabled]="exporting()"
+          (change)="onTo($any($event.target).value)"
+        />
+      </label>
+
+      <button
+        type="button"
+        class="rc-btn rc-btn--primary rep-export__button"
+        [disabled]="exporting()"
+        (click)="exportCsv()"
+      >
+        {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+      </button>
+
+      <button
+        type="button"
+        class="rc-btn rep-export__button"
+        [disabled]="exportingPdf()"
+        (click)="exportPdf()"
+      >
+        {{ exportingPdf() ? 'Generating…' : 'Export PDF' }}
+      </button>
+    </form>
+
+    @if (jobsFailed()) {
+      <p class="rc-notice" role="status">
+        The job list could not be loaded — the export still works across all jobs.
+      </p>
+    }
+    @if (formError(); as message) {
+      <div class="rc-form-error" role="alert">{{ message }}</div>
+    }
+  </section>
+
+  <section class="rc-panel rep-info" aria-labelledby="rep-info-title">
+    <h2 class="rep-section-title" id="rep-info-title">What the export contains</h2>
+    <p class="rep-section-subtitle rc-muted">
+      One row per application, with the <strong>latest</strong> score result and the
+      <strong>latest</strong> recorded decision — the export is a snapshot of the current
+      state, not a history. Empty cells mean “not evaluated yet” or “no decision yet”.
+    </p>
+    <div class="rep-columns-wrapper">
+      <table class="rc-table rep-columns" aria-label="Export columns">
+        <thead>
+          <tr>
+            <th>Column</th>
+            <th>Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (column of columns; track column[0]) {
+            <tr>
+              <td><code>{{ column[0] }}</code></td>
+              <td class="rc-muted">{{ column[1] }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,37 @@
+# Normalise line endings so the repository behaves the same on every host.
+#
+# The scripts below are executed on Linux machines (the VM runs them through
+# bash, and the containers are Linux images). Windows checkouts would otherwise
+# hand bash a file full of CR characters, which fails with
+# "bash: /tmp/x.sh: /bin/bash^M: bad interpreter".
+#
+# `text eol=lf` forces LF in the working tree on checkout, regardless of the
+# platform, which removes the need for the defensive `sed -i 's/\r$//'` that
+# deploy-to-azure.ps1 still performs.
+
+# Shell scripts executed on Linux hosts
+*.sh            text eol=lf
+Dockerfile      text eol=lf
+*.Dockerfile    text eol=lf
+*.conf          text eol=lf
+
+# Container and infrastructure manifests read by Linux tooling
+docker-compose*.yml  text eol=lf
+*.yml                text eol=lf
+Caddyfile            text eol=lf
+.gitignore           text eol=lf
+.gitattributes       text eol=lf
+
+# Windows-native automation. PowerShell handles LF fine, but keeping these
+# consistent avoids diff noise on Windows checkouts.
+*.ps1           text eol=crlf
+*.cmd           text eol=crlf
+*.bat           text eol=crlf
+
+# Files that must never be touched
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.pdf           binary
+*.jar           binary
+*.gif           binary

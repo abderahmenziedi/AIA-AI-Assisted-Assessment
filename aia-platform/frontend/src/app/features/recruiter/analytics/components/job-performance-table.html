@@ -1,0 +1,60 @@
+<section class="jobs-table rc-panel" aria-labelledby="jobs-table-title">
+  <h3 id="jobs-table-title" class="jobs-table__title">Job performance</h3>
+
+  @if (rows().length === 0) {
+    <p class="jobs-table__empty">No jobs yet.</p>
+  } @else {
+    <table class="rc-table" aria-describedby="jobs-table-title">
+      <thead>
+        <tr>
+          <th scope="col">Job</th>
+          @for (column of columns; track column.key) {
+            <th scope="col" class="jobs-table__num" [attr.aria-sort]="ariaSort(column.key)">
+              <button
+                type="button"
+                class="jobs-table__sort"
+                [class.jobs-table__sort--active]="sort() === column.key"
+                (click)="sortChange.emit(column.key)"
+              >
+                {{ column.label }}
+                @if (sort() === column.key) {
+                  <span aria-hidden="true">{{ direction() === 'asc' ? '↑' : '↓' }}</span>
+                }
+              </button>
+            </th>
+          }
+          <th scope="col" class="jobs-table__num">Reviews</th>
+          <th scope="col" class="jobs-table__num">No hire</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr (click)="open(row)" (keydown.enter)="open(row)" tabindex="0">
+            <td>
+              <span class="jobs-table__job">{{ row.title }}</span>
+              <span class="jobs-table__status">{{ row.status }}</span>
+            </td>
+            <td class="jobs-table__num">{{ row.applications }}</td>
+            <td class="jobs-table__num">
+              @if (row.completionRate !== null) {
+                {{ row.completionRate | number: '1.0-1' }}%
+              } @else {
+                <span class="rc-muted">—</span>
+              }
+            </td>
+            <td class="jobs-table__num">
+              @if (row.averageScore !== null) {
+                {{ row.averageScore | number: '1.0-1' }}
+              } @else {
+                <span class="rc-muted">—</span>
+              }
+            </td>
+            <td class="jobs-table__num">{{ row.hired }}</td>
+            <td class="jobs-table__num">{{ row.manualReviews }}</td>
+            <td class="jobs-table__num">{{ row.rejected }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

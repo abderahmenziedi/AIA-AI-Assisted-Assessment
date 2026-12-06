@@ -1,0 +1,30 @@
+{
+  "name": "aia-runner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AIA secure code execution runner: consumes execution jobs from RabbitMQ and runs candidate code in ephemeral, network-less Docker containers.",
+  "type": "module",
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "tsc -p tsconfig.json --watch",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.600.0",
+    "amqplib": "^0.10.4",
+    "dockerode": "^4.0.2"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.5",
+    "@types/dockerode": "^3.3.29",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  }
+}

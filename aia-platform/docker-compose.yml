@@ -1,0 +1,249 @@
+name: aia
+
+# ==============================================================================
+# Acadelys Interview Automator — local development environment
+#
+# Usage:
+#   cp .env.example .env         (adjust values if needed)
+#   docker compose up -d         (infrastructure + backend + frontend)
+#   docker compose --profile runner up -d   (include the code runner)
+#
+# The code runner is a SECURITY-SENSITIVE component (hostile-code execution,
+# implemented in phase P8). It is gated behind the "runner" profile so it
+# only starts on demand. See runner/README.md and
+# docs/architecture/01-product-system-architecture.md §14.
+# ==============================================================================
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: aia-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aia_root_local}
+      MYSQL_DATABASE: ${DATABASE_NAME:-aia}
+      MYSQL_USER: ${DATABASE_USERNAME:-aia}
+      MYSQL_PASSWORD: ${DATABASE_PASSWORD:-aia_local_only}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./infrastructure/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u$$MYSQL_USER -p$$MYSQL_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: aia-redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - ./infrastructure/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    container_name: aia-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-aia}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-aia_local_only}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  minio:
+    # Pinned MinIO release; see infrastructure/minio/README.md
+    #
+    # ⚠️ MinIO withdrew its official images from BOTH Docker Hub and quay.io, so
+    # this tag can no longer be pulled anywhere. It is still used because the
+    # running local image matches it exactly and switching to a third-party fork
+    # would mean validating a different implementation. On a fresh host the image
+    # is supplied as an archive - see infrastructure/scripts/deploy-to-azure.ps1,
+    # which ships it automatically, and infrastructure/minio/README.md.
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    container_name: aia-minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-aia_minio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-aia_local_only}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # One-shot job: creates the AIA buckets defined in the architecture (§17.1)
+  minio-init:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    container_name: aia-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set aia http://minio:9000 $${MINIO_USER} $${MINIO_PASSWORD} &&
+      mc mb --ignore-existing aia/aia-uploads aia/aia-code aia/aia-replays aia/aia-reports &&
+      echo 'AIA buckets ready.'"
+    environment:
+      MINIO_USER: ${S3_ACCESS_KEY:-aia_minio}
+      MINIO_PASSWORD: ${S3_SECRET_KEY:-aia_local_only}
+
+  # Email capture (B3): MailHog accepts SMTP on 1025 and exposes a web API
+  # on 8025, so invitation mails can be inspected in local development.
+  # Flip MAIL_ENABLED=true in .env and open http://localhost:8025.
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: aia-mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "http://localhost:8025"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  backend:
+    build:
+      context: ./backend
+    container_name: aia-backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      DATABASE_URL: jdbc:mysql://mysql:3306/${DATABASE_NAME:-aia}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-aia}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-aia_local_only}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-aia}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-aia_local_only}
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-aia_minio}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-aia_local_only}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
+      # Optional AI assistance layer (P12) — disabled unless GROQ_ENABLED=true
+      # and a key is provided via the environment / .env (git-ignored).
+      GROQ_ENABLED: ${GROQ_ENABLED:-false}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-qwen/qwen3.8-27b}
+      GROQ_BASE_URL: ${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+      # Email layer (B3): point at MailHog locally for email capture
+      # (http://localhost:8025). SMTP_HOST/SMTP_PORT/SMTP_USERNAME/
+      # SMTP_PASSWORD can target any real provider.
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@acadelys.local}
+      SMTP_HOST: ${SMTP_HOST:-mailhog}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      INVITATION_REMINDERS_ENABLED: ${INVITATION_REMINDERS_ENABLED:-false}
+      INVITATION_REMINDER_MAX: ${INVITATION_REMINDER_MAX:-2}
+      INVITATION_REMINDER_FIRST_AFTER_HOURS: ${INVITATION_REMINDER_FIRST_AFTER_HOURS:-24}
+      INVITATION_REMINDER_INTERVAL_HOURS: ${INVITATION_REMINDER_INTERVAL_HOURS:-24}
+      # Optional SSO sign-in via Google / Microsoft.
+      SSO_ENABLED: ${SSO_ENABLED:-false}
+      SSO_FRONTEND_REDIRECT_URI: ${SSO_FRONTEND_REDIRECT_URI:-http://localhost:4200/auth/sso-callback}
+      SSO_GOOGLE_CLIENT_ID: ${SSO_GOOGLE_CLIENT_ID:-}
+      SSO_GOOGLE_CLIENT_SECRET: ${SSO_GOOGLE_CLIENT_SECRET:-}
+      SSO_MICROSOFT_CLIENT_ID: ${SSO_MICROSOFT_CLIENT_ID:-}
+      SSO_MICROSOFT_CLIENT_SECRET: ${SSO_MICROSOFT_CLIENT_SECRET:-}
+      SSO_MICROSOFT_TENANT: ${SSO_MICROSOFT_TENANT:-common}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: aia-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+
+  # --------------------------------------------------------------------------
+  # CODE RUNNER — isolated hostile-code execution service (P8, ADR-7).
+  # Consumes aia.execution.request jobs and runs candidate code in ephemeral,
+  # NETWORK-LESS sandbox containers created through the Docker Engine API.
+  # Gated behind a profile:  docker compose --profile runner up -d
+  #
+  # The engine socket mount (and user: root) is a LOCAL DEVELOPMENT trade-off
+  # so the runner can create sandbox containers on the host engine.
+  # Production must point DOCKER_SOCKET at a scoped socket proxy or a
+  # dedicated engine — see runner/README.md.
+  # --------------------------------------------------------------------------
+  runner:
+    profiles: ["runner"]
+    build:
+      context: ./runner
+    container_name: aia-runner
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-aia}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-aia_local_only}
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-aia_minio}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-aia_local_only}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      CODE_BUCKET: aia-code
+      RUNNER_CONCURRENCY: "1"
+      RUNNER_HEALTH_PORT: "8090"
+    user: root
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8090/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  mysql-data:
+  minio-data:

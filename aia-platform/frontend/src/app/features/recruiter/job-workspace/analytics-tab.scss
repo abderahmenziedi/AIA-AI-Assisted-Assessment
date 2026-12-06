@@ -1,0 +1,60 @@
+.jana__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--aia-space-3);
+  margin-bottom: var(--aia-space-4);
+}
+
+.jana__title {
+  margin: 0;
+  font-size: var(--aia-text-lg);
+  font-weight: 600;
+}
+
+.jana__subtitle {
+  margin: var(--aia-space-1) 0 0;
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-secondary);
+}
+
+.jana__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--aia-space-2);
+}
+
+.jana__period {
+  margin: 0 0 var(--aia-space-3);
+  font-size: var(--aia-text-xs);
+}
+
+.jana__grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--aia-space-4);
+  margin-top: var(--aia-space-4);
+  align-items: start;
+}
+
+.jana__span2 {
+  min-width: 0;
+}
+
+.jana__activity {
+  margin-top: var(--aia-space-4);
+}
+
+.jana__skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-4);
+}
+
+@media (max-width: 920px) {
+  .jana__grid {
+    grid-template-columns: 1fr;
+  }
+}

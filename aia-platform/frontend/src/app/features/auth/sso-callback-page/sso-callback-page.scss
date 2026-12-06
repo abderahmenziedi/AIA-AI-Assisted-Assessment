@@ -1,0 +1,12 @@
+@use '../auth-shared' as *;
+
+.auth-submit {
+  display: inline-block;
+  margin-top: var(--aia-space-4);
+  text-align: center;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--aia-accent-hover);
+  }
+}

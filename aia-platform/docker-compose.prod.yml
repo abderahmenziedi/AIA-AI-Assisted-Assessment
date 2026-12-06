@@ -1,0 +1,68 @@
+# ==============================================================================
+# Production overlay for the single-VM Azure deployment.
+#
+# Layer this ON TOP of docker-compose.yml - never instead of it:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d \
+#       mysql redis rabbitmq minio minio-init backend caddy
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#       --profile runner up -d runner          # opt in to code execution
+#
+# The base file stays the local-development definition; everything that differs
+# in production lives here.
+#
+# Why an overlay rather than editing the base file: the production host needs
+# the real `prod` Spring profile and the full secret set, while a developer's
+# laptop must keep working with `local` and the compose defaults.
+# ==============================================================================
+
+services:
+  backend:
+    # `environment` in the base file only injects the variables it names, so
+    # everything else (JWT_SECRET, CORS_ALLOWED_ORIGINS, AIA_PUBLIC_BASE_URL,
+    # REDIS_PASSWORD, ...) has to come in through env_file. Values in
+    # `environment` win over `env_file`, which is what we want for the
+    # container-hostname URLs the base file hard-codes.
+    env_file:
+      - .env
+    environment:
+      # The base file resolves this as ${SPRING_PROFILES_ACTIVE:-local}, and
+      # .env supplies `prod`. Stated explicitly here so the production profile
+      # can never be silently lost to a malformed .env.
+      SPRING_PROFILES_ACTIVE: prod
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # TLS termination. The SPA runs on Vercel (HTTPS) and the API runs here, so
+  # the API MUST be HTTPS too:
+  #   - browsers block an HTTPS page from calling an HTTP endpoint
+  #     (mixed content), and
+  #   - the refresh cookie is SameSite=None; Secure in production, and a
+  #     Non-Secure cookie would simply be discarded.
+  # Caddy obtains and renews a Let's Encrypt certificate automatically.
+  # ---------------------------------------------------------------------------
+  caddy:
+    image: caddy:2-alpine
+    container_name: aia-caddy
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # The SPA is served by Vercel, so the compose frontend container is not part
+  # of this deployment. It is left defined in the base file for local use.
+  frontend:
+    profiles: ["local-frontend"]
+
+volumes:
+  caddy-data:
+  caddy-config:

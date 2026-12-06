@@ -1,0 +1,107 @@
+/* Application timeline (P10): quiet chronology of real events. */
+
+.wst {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wst__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wst__empty {
+  margin: 0;
+  font-size: 13px;
+}
+
+.wst__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wst__event {
+  display: flex;
+  gap: 12px;
+  position: relative;
+  padding: 0 0 16px 2px;
+
+  &:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 14px;
+    bottom: 0;
+    width: 1px;
+    background: var(--aia-border, rgba(0, 0, 0, 0.1));
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.wst__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--aia-text-muted, #6b7280);
+
+  &--score {
+    background: var(--aia-accent, #0f766e);
+  }
+
+  &--decision {
+    background: var(--aia-warning, #b45309);
+  }
+
+  &--assessment {
+    background: var(--aia-info, #1d4ed8);
+  }
+}
+
+.wst__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wst__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wst__summary {
+  font-weight: 500;
+}
+
+.wst__time {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.wst__detail {
+  font-size: 13px;
+}
+
+.wst__actor {
+  font-size: 12px;
+}
+
+.wst__skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -1,0 +1,71 @@
+.cdd__back {
+  display: inline-block;
+  margin-bottom: var(--aia-space-4);
+  font-size: var(--aia-text-sm);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--aia-text);
+  }
+}
+
+.cdd__skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-4);
+}
+
+.cdd__section {
+  margin-top: var(--aia-space-6);
+}
+
+.cdd__section-title {
+  margin: 0 0 var(--aia-space-4);
+  font-size: var(--aia-text-lg);
+  font-weight: 600;
+}
+
+.cdd__application {
+  padding: var(--aia-space-5);
+  margin-bottom: var(--aia-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-4);
+}
+
+.cdd__application-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--aia-space-4);
+  flex-wrap: wrap;
+}
+
+.cdd__job-link {
+  display: block;
+  font-size: var(--aia-text-md);
+  font-weight: 600;
+  color: var(--aia-text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--aia-accent);
+    text-decoration: underline;
+  }
+}
+
+.cdd__application-meta {
+  font-size: var(--aia-text-xs);
+}
+
+.cdd__badges {
+  display: flex;
+  gap: var(--aia-space-2);
+  flex-wrap: wrap;
+}
+
+.cdd__future {
+  padding-top: var(--aia-space-3);
+  border-top: 1px dashed var(--aia-border);
+  font-size: var(--aia-text-xs);
+}

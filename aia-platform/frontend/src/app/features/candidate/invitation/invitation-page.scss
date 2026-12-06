@@ -1,0 +1,200 @@
+// Candidate invitation landing — mobile-first, calm, single focus.
+
+.cinv {
+  display: flex;
+  justify-content: center;
+  padding: var(--aia-space-6) var(--aia-space-4) var(--aia-space-12);
+  font-family: var(--aia-font-sans);
+  color: var(--aia-text);
+}
+
+.cinv__card {
+  width: 100%;
+  max-width: 560px;
+  padding: var(--aia-space-8) var(--aia-space-6);
+  background: var(--aia-surface);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-lg);
+}
+
+.cinv__skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-4);
+}
+
+.cinv__loading-note {
+  margin: var(--aia-space-4) 0 0;
+  color: var(--aia-text-secondary);
+  font-size: var(--aia-text-sm);
+  text-align: center;
+}
+
+.cinv__kicker {
+  margin: 0 0 var(--aia-space-2);
+  font-size: var(--aia-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--aia-accent);
+}
+
+.cinv__title {
+  margin: 0 0 var(--aia-space-3);
+  font-size: var(--aia-text-2xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.cinv__lead {
+  margin: 0 0 var(--aia-space-6);
+  font-size: var(--aia-text-md);
+  color: var(--aia-text-secondary);
+  line-height: 1.55;
+}
+
+.cinv__facts {
+  display: grid;
+  gap: var(--aia-space-3);
+  margin: 0 0 var(--aia-space-6);
+  padding: var(--aia-space-4);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-md);
+  background: var(--aia-bg);
+}
+
+.cinv__fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--aia-space-4);
+
+  dt {
+    font-size: var(--aia-text-sm);
+    color: var(--aia-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--aia-text-md);
+    font-weight: 600;
+  }
+}
+
+.cinv__cta {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--aia-accent);
+  border-radius: var(--aia-radius-md);
+  background: var(--aia-accent);
+  color: var(--aia-accent-contrast);
+  font-family: inherit;
+  font-size: var(--aia-text-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--aia-duration-fast) var(--aia-ease),
+    border-color var(--aia-duration-fast) var(--aia-ease);
+
+  &:hover:not(:disabled) {
+    background: var(--aia-accent-hover);
+    border-color: var(--aia-accent-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--aia-focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.cinv__cta--secondary {
+  background: var(--aia-surface);
+  color: var(--aia-accent);
+  max-width: 220px;
+  margin: var(--aia-space-4) auto 0;
+  display: block;
+}
+
+.cinv__before {
+  margin-top: var(--aia-space-6);
+  padding-top: var(--aia-space-4);
+  border-top: 1px solid var(--aia-border);
+
+  h2 {
+    margin: 0 0 var(--aia-space-2);
+    font-size: var(--aia-text-sm);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--aia-text-muted);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: var(--aia-space-5);
+    color: var(--aia-text-secondary);
+    font-size: var(--aia-text-sm);
+    line-height: 1.8;
+  }
+}
+
+.cinv__next {
+  margin: var(--aia-space-4) 0 var(--aia-space-4);
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-muted);
+  line-height: 1.55;
+}
+
+.cinv__result {
+  text-align: center;
+}
+
+.cinv__result-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--aia-space-4);
+  border-radius: 50%;
+  border: 1px solid var(--aia-border-strong);
+  color: var(--aia-text-secondary);
+  font-size: var(--aia-text-lg);
+  font-weight: 600;
+}
+
+.cinv__result-mark--ok {
+  border-color: var(--aia-positive);
+  color: var(--aia-positive);
+}
+
+@media (min-width: 640px) {
+  .cinv {
+    padding-top: var(--aia-space-12);
+  }
+
+  .cinv__card {
+    padding: var(--aia-space-10) var(--aia-space-8);
+  }
+}
+
+.cinv__live {
+  margin-top: var(--aia-space-6);
+  padding-top: var(--aia-space-4);
+  border-top: 1px solid var(--aia-border);
+  text-align: center;
+
+  h2 {
+    margin: 0 0 var(--aia-space-2);
+    font-size: var(--aia-text-sm);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--aia-text-muted);
+  }
+}

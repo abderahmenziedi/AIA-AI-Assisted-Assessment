@@ -1,0 +1,354 @@
+<div class="live-room">
+  <!-- Loading State -->
+  @if (room.connectionState() === 'connecting') {
+    <div class="live-room__loading">
+      <div class="live-room__spinner"></div>
+      <p>Connecting to interview room...</p>
+    </div>
+  }
+
+  <!-- Error State -->
+  @if (room.connectionState() === 'error') {
+    <div class="live-room__error">
+      <span class="live-room__error-icon"><aia-icon name="alert" [size]="28" /></span>
+      <h2>Connection Error</h2>
+      <p>Failed to connect to the interview room.</p>
+      <button type="button" class="rc-btn rc-btn--primary" (click)="reconnect()">
+        <aia-icon name="refresh" [size]="14" />
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- Main Room Layout -->
+  @if (room.isConnected()) {
+    <div class="live-room__layout">
+      <!-- Header -->
+      <header class="live-room__header">
+        <div class="live-room__header-left">
+          <button
+            type="button"
+            class="live-room__back-btn"
+            (click)="confirmLeave()"
+            title="Leave Interview"
+            aria-label="Leave interview"
+          >
+            <aia-icon name="back" [size]="18" />
+          </button>
+          <div class="live-room__info">
+            <h1 class="live-room__title">{{ room.interview()?.job?.title }}</h1>
+            <span class="live-room__candidate">{{ room.interview()?.candidate?.fullName }}</span>
+          </div>
+        </div>
+
+        <div class="live-room__header-center">
+          <div class="live-room__timer" [class.live-room__timer--warning]="isTimeWarning()">
+            <span class="live-room__timer-icon"><aia-icon name="timer" [size]="16" /></span>
+            <span class="live-room__timer-elapsed">{{ formatTime(room.elapsedMs()) }}</span>
+            <span class="live-room__timer-sep">/</span>
+            <span class="live-room__timer-remaining">{{ formatTime(room.remainingMs()) }}</span>
+          </div>
+          <span class="live-room__status" [class]="getStatusClass(room.interview()?.status)">
+            {{ room.interview()?.status }}
+          </span>
+        </div>
+
+        <div class="live-room__header-right">
+          @if (room.interview()?.status === 'SCHEDULED') {
+            <button
+              type="button"
+              class="rc-btn rc-btn--primary"
+              (click)="openLobby()"
+            >
+              <aia-icon name="play" [size]="14" />
+              Open lobby
+            </button>
+          }
+          @if (room.isInLobby() && !room.candidatePresent()) {
+            <span class="live-room__hint">Waiting for the candidate to join…</span>
+            <button type="button" class="rc-btn rc-btn--secondary" (click)="copyCandidateLink()">
+              Copy / resend candidate link
+            </button>
+            @if (candidateRoomUrl()) {
+              <span class="live-room__hint">Candidate link: {{ candidateRoomUrl() }}</span>
+            }
+          }
+          @if (room.isInLobby()) {
+            <button
+              type="button"
+              class="rc-btn rc-btn--primary"
+              [disabled]="!room.candidatePresent()"
+              (click)="startInterview()"
+            >
+              <aia-icon name="play" [size]="14" />
+              Start Interview
+            </button>
+          }
+          @if (room.isLive()) {
+            <button
+              type="button"
+              class="rc-btn rc-btn--warning"
+              (click)="pauseInterview()"
+            >
+              <aia-icon name="pause" [size]="14" />
+              Pause
+            </button>
+            <button
+              type="button"
+              class="rc-btn rc-btn--danger"
+              (click)="confirmEnd()"
+            >
+              <aia-icon name="stop" [size]="14" />
+              End Interview
+            </button>
+          }
+          @if (room.isPaused()) {
+            <button
+              type="button"
+              class="rc-btn rc-btn--success"
+              (click)="resumeInterview()"
+            >
+              <aia-icon name="play" [size]="14" />
+              Resume
+            </button>
+          }
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <div class="live-room__content">
+        <!-- Video Area -->
+        <div class="live-room__video-area">
+          <div class="live-room__video-grid">
+            <!-- Remote Video (Candidate) -->
+            <div class="live-room__video-container live-room__video-container--remote">
+              @if (room.candidatePresent()) {
+                <video autoplay playsinline [srcObject]="media.remoteStreamOf(getCandidateId() ?? -1)" class="live-room__video"></video>
+                <div class="live-room__video-label">{{ getCandidateName() }}</div>
+              } @else {
+                <div class="live-room__video-placeholder">
+                  <span class="live-room__video-placeholder-icon"><aia-icon name="user" [size]="40" /></span>
+                  <span>Waiting for candidate...</span>
+                </div>
+              }
+            </div>
+
+            <!-- Local Video (Self) -->
+            <div class="live-room__video-container live-room__video-container--local">
+              <video autoplay playsinline muted [srcObject]="media.localStream()" class="live-room__video"></video>
+              <div class="live-room__video-label">You</div>
+              <div class="live-room__video-controls">
+                <button
+                  type="button"
+                  class="live-room__control-btn"
+                  [class.live-room__control-btn--off]="isMuted()"
+                  (click)="toggleMute()"
+                  [title]="isMuted() ? 'Unmute' : 'Mute'"
+                  [attr.aria-label]="isMuted() ? 'Unmute' : 'Mute'"
+                >
+                  <aia-icon [name]="isMuted() ? 'mic-off' : 'mic'" [size]="18" />
+                </button>
+                <button
+                  type="button"
+                  class="live-room__control-btn"
+                  [class.live-room__control-btn--off]="isVideoOff()"
+                  (click)="toggleVideo()"
+                  [title]="isVideoOff() ? 'Turn on camera' : 'Turn off camera'"
+                  [attr.aria-label]="isVideoOff() ? 'Turn on camera' : 'Turn off camera'"
+                >
+                  <aia-icon [name]="isVideoOff() ? 'video-off' : 'video'" [size]="18" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Participants List -->
+          <div class="live-room__participants">
+            <h3 class="live-room__participants-title">
+              Participants ({{ room.activeParticipants().length }})
+            </h3>
+            <div class="live-room__participants-list">
+              @for (participant of room.participants(); track participant.id) {
+                <div
+                  class="live-room__participant"
+                  [class.live-room__participant--offline]="participant.presenceStatus !== 'JOINED'"
+                >
+                  <span
+                    class="live-room__participant-avatar"
+                    [class]="getParticipantTypeClass(participant.type)"
+                  >
+                    {{ getParticipantInitial(participant.displayName) }}
+                  </span>
+                  <div class="live-room__participant-info">
+                    <span class="live-room__participant-name">{{ participant.displayName }}</span>
+                    <span class="live-room__participant-type">{{ participant.type }}</span>
+                  </div>
+                  <span
+                    class="live-room__participant-status"
+                    [class]="'live-room__participant-status--' + participant.presenceStatus.toLowerCase()"
+                  ></span>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Side Panel -->
+        <div class="live-room__side-panel">
+          <!-- Tabs -->
+          <div class="live-room__tabs">
+            <button
+              type="button"
+              class="live-room__tab"
+              [class.live-room__tab--active]="activeTab() === 'chat'"
+              (click)="activeTab.set('chat')"
+            >
+              <span class="live-room__tab-label">
+                <aia-icon name="chat" [size]="14" />
+                Chat
+              </span>
+            </button>
+            <button
+              type="button"
+              class="live-room__tab"
+              [class.live-room__tab--active]="activeTab() === 'code'"
+              (click)="activeTab.set('code')"
+            >
+              <span class="live-room__tab-label">
+                <aia-icon name="code" [size]="14" />
+                Code
+              </span>
+            </button>
+            <button
+              type="button"
+              class="live-room__tab"
+              [class.live-room__tab--active]="activeTab() === 'notes'"
+              (click)="activeTab.set('notes')"
+            >
+              <span class="live-room__tab-label">
+                <aia-icon name="file-text" [size]="14" />
+                Notes
+              </span>
+            </button>
+          </div>
+
+          <!-- Chat Panel -->
+          @if (activeTab() === 'chat') {
+            <div class="live-room__chat">
+              <div class="live-room__chat-messages">
+                @for (msg of room.chatMessages(); track msg.id) {
+                  <div
+                    class="live-room__chat-message"
+                    [class.live-room__chat-message--own]="msg.senderType === 'USER'"
+                  >
+                    <div class="live-room__chat-header">
+                      <span class="live-room__chat-sender">{{ msg.senderDisplay }}</span>
+                      <span class="live-room__chat-time">{{ formatChatTime(msg.createdAt) }}</span>
+                    </div>
+                    <div class="live-room__chat-body">{{ msg.message }}</div>
+                  </div>
+                } @empty {
+                  <div class="live-room__chat-empty">
+                    <p>No messages yet. Start the conversation!</p>
+                  </div>
+                }
+              </div>
+              <div class="live-room__chat-input">
+                <input
+                  type="text"
+                  [(ngModel)]="chatInput"
+                  placeholder="Type a message..."
+                  (keyup.enter)="sendChat()"
+                  class="live-room__input"
+                />
+                <button
+                  type="button"
+                  class="rc-btn rc-btn--primary"
+                  (click)="sendChat()"
+                  [disabled]="!chatInput.trim()"
+                >
+                  <aia-icon name="send" [size]="14" />
+                  Send
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Collaborative Editor Panel -->
+          @if (activeTab() === 'code') {
+            <div class="live-room__code">
+              <app-collaborative-editor></app-collaborative-editor>
+            </div>
+          }
+
+          <!-- Notes Panel -->
+          @if (activeTab() === 'notes') {
+            <div class="live-room__notes">
+              <div class="live-room__notes-list">
+                @for (note of room.notes(); track note.id) {
+                  <div class="live-room__note">
+                    <div class="live-room__note-header">
+                      <span class="live-room__note-time">{{ formatChatTime(note.createdAt) }}</span>
+                    </div>
+                    <div class="live-room__note-content">{{ note.content }}</div>
+                  </div>
+                } @empty {
+                  <div class="live-room__notes-empty">
+                    <p>No notes yet. Add your first note!</p>
+                  </div>
+                }
+              </div>
+              <div class="live-room__note-input">
+                <textarea
+                  [(ngModel)]="noteInput"
+                  placeholder="Add a note..."
+                  rows="3"
+                  class="live-room__textarea"
+                ></textarea>
+                <button
+                  type="button"
+                  class="rc-btn rc-btn--primary"
+                  (click)="addNote()"
+                  [disabled]="!noteInput.trim()"
+                >
+                  <aia-icon name="plus" [size]="14" />
+                  Add Note
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Leave Confirmation Modal -->
+  @if (showLeaveConfirm()) {
+    <div class="live-room__modal-backdrop">
+      <div class="live-room__modal" role="dialog" aria-modal="true" aria-labelledby="leave-modal-title">
+        <h3 id="leave-modal-title" class="live-room__modal-title">Leave Interview</h3>
+        <p class="live-room__modal-message">Are you sure you want to leave the interview?</p>
+        <div class="live-room__modal-actions">
+          <button type="button" class="rc-btn" (click)="cancelLeave()">Cancel</button>
+          <button type="button" class="rc-btn rc-btn--danger" (click)="doLeave()">Leave</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- End Confirmation Modal -->
+  @if (showEndConfirm()) {
+    <div class="live-room__modal-backdrop">
+      <div class="live-room__modal" role="dialog" aria-modal="true" aria-labelledby="end-modal-title">
+        <h3 id="end-modal-title" class="live-room__modal-title">End Interview</h3>
+        <p class="live-room__modal-message">
+          Are you sure you want to end the interview? This action cannot be undone.
+        </p>
+        <div class="live-room__modal-actions">
+          <button type="button" class="rc-btn" (click)="cancelEnd()">Cancel</button>
+          <button type="button" class="rc-btn rc-btn--danger" (click)="doEnd()">End Interview</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

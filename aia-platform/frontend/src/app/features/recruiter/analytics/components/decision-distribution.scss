@@ -1,0 +1,130 @@
+.decisions {
+  padding: var(--aia-space-5);
+}
+
+.decisions__title {
+  margin: 0 0 var(--aia-space-4);
+  font-size: var(--aia-text-md);
+  font-weight: 600;
+}
+
+.decisions__empty {
+  margin: 0;
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-muted);
+}
+
+.decisions__bar {
+  display: flex;
+  height: 16px;
+  border-radius: var(--aia-radius-full);
+  overflow: hidden;
+  gap: 2px;
+  background: var(--aia-bg);
+}
+
+.decisions__segment {
+  display: block;
+  min-width: 4px;
+
+  &--hire {
+    background: var(--aia-positive);
+  }
+
+  &--maybe {
+    background: var(--aia-warning);
+  }
+
+  &--noHire {
+    background: var(--aia-negative);
+  }
+}
+
+.decisions__legend {
+  list-style: none;
+  margin: var(--aia-space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-2);
+}
+
+.decisions__item {
+  display: flex;
+  align-items: center;
+  gap: var(--aia-space-2);
+  font-size: var(--aia-text-sm);
+}
+
+.decisions__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+
+  &--hire {
+    background: var(--aia-positive);
+  }
+
+  &--maybe {
+    background: var(--aia-warning);
+  }
+
+  &--noHire {
+    background: var(--aia-negative);
+  }
+}
+
+.decisions__label {
+  color: var(--aia-text-secondary);
+}
+
+.decisions__value {
+  margin-left: auto;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.decisions__percent {
+  margin-left: var(--aia-space-1);
+  font-weight: 500;
+  color: var(--aia-text-muted);
+  font-size: var(--aia-text-xs);
+}
+
+.decisions__rates {
+  display: flex;
+  gap: var(--aia-space-6);
+  margin: var(--aia-space-4) 0 0;
+  padding-top: var(--aia-space-3);
+  border-top: 1px solid var(--aia-border);
+
+  dt {
+    font-size: var(--aia-text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--aia-text-muted);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: var(--aia-text-md);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.decisions__rate-hint {
+  display: block;
+  font-size: var(--aia-text-xs);
+  font-weight: 400;
+  color: var(--aia-text-muted);
+}
+
+.decisions__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

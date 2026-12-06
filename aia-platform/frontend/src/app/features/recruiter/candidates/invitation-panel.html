@@ -1,0 +1,139 @@
+<div class="invite">
+  @if (issued(); as fresh) {
+    <div class="invite__issued" role="status">
+      <h4 class="invite__issued-title">Invitation created</h4>
+      <dl class="invite__meta">
+        <dt>Candidate</dt>
+        <dd>{{ application().candidate.fullName }}</dd>
+        <dt>Job</dt>
+        <dd>{{ application().job.title }}</dd>
+        <dt>Expires</dt>
+        <dd>{{ fresh.expiresAt | date: 'MMMM d, y' }}</dd>
+      </dl>
+      @if (fresh.invitationUrl; as url) {
+        <div class="invite__link-row">
+          <code class="invite__link" [title]="url">{{ url }}</code>
+          <button type="button" class="rc-btn rc-btn--sm rc-btn--primary" (click)="copyLink()">
+            {{ copied() ? 'Copied' : 'Copy invitation link' }}
+          </button>
+        </div>
+        <p class="invite__hint rc-muted">
+          This link is shown only once — the token is not stored anywhere.
+        </p>
+      }
+    </div>
+  }
+
+  @if (invitation(); as current) {
+    <div class="invite__current">
+      <span class="rc-badge" [class]="invitationBadges[current.status]">
+        {{ invitationLabels[current.status] }}
+      </span>
+      <span class="rc-muted invite__expiry">
+        @switch (current.status) {
+          @case ('CONSUMED') {
+            Accepted — the candidate is ready for the assessment phase.
+          }
+          @case ('REVOKED') {
+            The link no longer works.
+          }
+          @case ('EXPIRED') {
+            Expired {{ current.expiresAt | date: 'MMM d, y' }}.
+          }
+          @default {
+            Expires {{ current.expiresAt | date: 'MMM d, y' }}.
+          }
+        }
+      </span>
+    </div>
+  }
+
+  @if (application().status === 'WITHDRAWN') {
+    <p class="rc-muted invite__note">Withdrawn applications cannot be invited.</p>
+  } @else if (application().status === 'ACCEPTED') {
+    @if (!invitation()) {
+      <p class="rc-muted invite__note">This application is already accepted.</p>
+    }
+  } @else {
+    <div class="invite__controls">
+      @if (canInvite() || hasActiveInvitation()) {
+        <label class="invite__expiry-label">
+          <span>Expires in</span>
+          <select
+            class="rc-select invite__days-select"
+            [ngModel]="expiresInDays()"
+            (ngModelChange)="expiresInDays.set($event)"
+            [disabled]="busy()"
+            aria-label="Invitation expiration"
+          >
+            @for (days of expiryOptions; track days) {
+              <option [ngValue]="days">{{ days }} days</option>
+            }
+            <option ngValue="custom">Custom</option>
+          </select>
+          @if (expiresInDays() === 'custom') {
+            <input
+              class="rc-input invite__custom-days"
+              type="number"
+              min="1"
+              max="90"
+              placeholder="Days"
+              aria-label="Custom expiration in days (1–90)"
+              [ngModel]="customDays()"
+              (ngModelChange)="customDays.set($event)"
+            />
+          }
+        </label>
+      }
+
+      @if (canInvite()) {
+        <button
+          type="button"
+          class="rc-btn rc-btn--primary rc-btn--sm"
+          [disabled]="busy()"
+          (click)="createInvitation()"
+        >
+          {{ busy() ? 'Creating…' : 'Create invitation' }}
+        </button>
+      } @else if (hasActiveInvitation()) {
+        <button type="button" class="rc-btn rc-btn--sm" [disabled]="busy()" (click)="resend()">
+          Resend
+        </button>
+        @if (confirmingRevoke()) {
+          <span class="invite__confirm" role="alertdialog" aria-label="Confirm revocation">
+            <span>Revoke this invitation? The link stops working immediately.</span>
+            <button
+              type="button"
+              class="rc-btn rc-btn--sm rc-btn--danger"
+              [disabled]="busy()"
+              (click)="revoke()"
+            >
+              Revoke invitation
+            </button>
+            <button
+              type="button"
+              class="rc-btn rc-btn--sm rc-btn--ghost"
+              (click)="confirmingRevoke.set(false)"
+            >
+              Cancel
+            </button>
+          </span>
+        } @else {
+          <button
+            type="button"
+            class="rc-btn rc-btn--sm rc-btn--danger"
+            [disabled]="busy()"
+            (click)="confirmingRevoke.set(true)"
+          >
+            Revoke
+          </button>
+        }
+      }
+    </div>
+    @if (hasActiveInvitation()) {
+      <p class="invite__hint rc-muted">
+        Resending revokes the current link and issues a fresh one — at most one link is live.
+      </p>
+    }
+  }
+</div>

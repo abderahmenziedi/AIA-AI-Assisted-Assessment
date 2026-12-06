@@ -1,0 +1,19 @@
+:host .rc-page {
+  max-width: 720px;
+}
+
+.job-create__back {
+  display: inline-block;
+  margin-bottom: var(--aia-space-3);
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-muted);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--aia-accent);
+  }
+}
+
+.job-create__panel {
+  padding: var(--aia-space-6);
+}

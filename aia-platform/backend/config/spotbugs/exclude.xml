@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs exclusions. Every entry is targeted and justified — exclusions
+  are never added wholesale to force a build through.
+-->
+<FindBugsFilter>
+
+    <!-- ApiErrorResponse.Body stores an immutable snapshot (List.copyOf in
+         the compact constructor); SpotBugs cannot prove immutability of a
+         List-typed field and flags the record accessor regardless. -->
+    <Match>
+        <Class name="com.acadelys.aia.common.error.ApiErrorResponse$Body"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+
+    <!-- Constructor injection of framework/SDK singletons (S3Client is a
+         thread-safe client managed by Spring). Storing the injected
+         reference is the intended dependency-injection pattern, not an
+         internal-representation leak. -->
+    <Match>
+        <Class name="com.acadelys.aia.infrastructure.storage.S3ObjectStorageAdapter"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- Same dependency-injection pattern: Spring-managed, thread-safe
+         singletons (ObjectMapper, filters, services, RedisTemplate) stored
+         via constructor injection. Not an internal-representation leak. -->
+    <Match>
+        <Or>
+            <Class name="com.acadelys.aia.common.audit.AuditService"/>
+            <Class name="com.acadelys.aia.common.security.ApiAuthenticationEntryPoint"/>
+            <Class name="com.acadelys.aia.common.security.OrganizationContextFilter"/>
+            <Class name="com.acadelys.aia.common.security.SecurityConfig"/>
+            <Class name="com.acadelys.aia.identity.api.AuthController"/>
+            <Class name="com.acadelys.aia.identity.application.AuthService"/>
+            <Class name="com.acadelys.aia.infrastructure.ratelimit.RateLimiterService"/>
+            <Class name="com.acadelys.aia.job.api.PipelineController"/>
+            <Class name="com.acadelys.aia.job.api.PipelineTemplateController"/>
+            <Class name="com.acadelys.aia.job.application.JobJsonCodec"/>
+            <Class name="com.acadelys.aia.job.application.JobService"/>
+            <Class name="com.acadelys.aia.job.application.PipelineService"/>
+            <Class name="com.acadelys.aia.job.application.PipelineTemplateService"/>
+            <Class name="com.acadelys.aia.question.api.QuestionController"/>
+            <Class name="com.acadelys.aia.question.application.QuestionBindingService"/>
+            <Class name="com.acadelys.aia.question.application.QuestionJsonCodec"/>
+            <Class name="com.acadelys.aia.question.application.QuestionService"/>
+            <Class name="com.acadelys.aia.question.application.SkillService"/>
+            <Class name="com.acadelys.aia.candidate.application.ApplicationService"/>
+            <Class name="com.acadelys.aia.candidate.application.InvitationService"/>
+            <Class name="com.acadelys.aia.session.application.SessionContentAssembler"/>
+            <Class name="com.acadelys.aia.session.application.SessionJsonCodec"/>
+            <Class name="com.acadelys.aia.session.application.SessionRuntimeService"/>
+            <Class name="com.acadelys.aia.session.application.SessionSnapshotService"/>
+            <Class name="com.acadelys.aia.scoring.application.RubricEvaluationService"/>
+            <Class name="com.acadelys.aia.scoring.application.ScoreCalculationService"/>
+            <Class name="com.acadelys.aia.scoring.application.ScoreViewAssembler"/>
+            <Class name="com.acadelys.aia.scoring.application.ScoringConfigService"/>
+            <Class name="com.acadelys.aia.scoring.application.ScoringEvidenceLoader"/>
+            <Class name="com.acadelys.aia.scoring.application.ScoringJsonCodec"/>
+            <Class name="com.acadelys.aia.scoring.application.rules.CodeTestScoringRule"/>
+            <Class name="com.acadelys.aia.scoring.application.rules.QcmScoringRule"/>
+            <Class name="com.acadelys.aia.scoring.application.rules.QrocScoringRule"/>
+            <Class name="com.acadelys.aia.scoring.application.rules.RubricScoringRule"/>
+            <Class name="com.acadelys.aia.execution.api.CandidateCodeRunController"/>
+            <Class name="com.acadelys.aia.execution.application.CodeRunService"/>
+            <Class name="com.acadelys.aia.execution.application.ExecutionResultConsumer"/>
+            <Class name="com.acadelys.aia.infrastructure.storage.ObjectStorageHealthIndicator"/>
+            <Class name="com.acadelys.aia.workspace.api.ApplicationWorkspaceController"/>
+            <Class name="com.acadelys.aia.workspace.application.NoteService"/>
+            <Class name="com.acadelys.aia.workspace.application.DecisionService"/>
+            <Class name="com.acadelys.aia.workspace.application.TimelineService"/>
+            <Class name="com.acadelys.aia.workspace.application.WorkspaceQueryService"/>
+            <Class name="com.acadelys.aia.ai.application.AiOutputParser"/>
+            <Class name="com.acadelys.aia.ai.application.AiSummaryService"/>
+            <Class name="com.acadelys.aia.ai.application.QrocAssistService"/>
+            <Class name="com.acadelys.aia.ai.infrastructure.GroqAdapter"/>
+            <Class name="com.acadelys.aia.scoring.application.QrocReviewDataProvider"/>
+            <Class name="com.acadelys.aia.organization.application.OrganizationService"/>
+            <Class name="com.acadelys.aia.report.application.ReportService"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- AI assistance records (phase P12) store immutable snapshots
+         (List.copyOf in the compact constructor); as with the other DTO
+         records above, SpotBugs cannot prove immutability of List-typed
+         components and flags the accessors and constructors regardless. -->
+    <Match>
+        <Or>
+            <Class name="com.acadelys.aia.ai.application.AiOutputParser$SummaryDoc"/>
+            <Class name="com.acadelys.aia.ai.api.dto.AiDtos$AiSummaryView"/>
+            <Class name="com.acadelys.aia.scoring.application.QrocReviewDataProvider$QrocReviewData"/>
+        </Or>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
+
+    <!-- Workspace DTO records with List-typed fields (same situation as the
+         scoring DTOs above): AssessmentInfo stores an immutable snapshot
+         (List.copyOf in the compact constructor); SpotBugs cannot prove
+         immutability of a List-typed record component. Same for the search
+         repository result record. -->
+    <Match>
+        <Or>
+            <Class name="~com\.acadelys\.aia\.workspace\.api\.dto\.WorkspaceDtos\$.+"/>
+            <Class name="com.acadelys.aia.workspace.infrastructure.JobApplicationSearchRepository$SearchResult"/>
+        </Or>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
+
+    <!-- Scoring DTO records with List/Map-typed fields (same situation as
+         the job/pipeline DTOs above): SpotBugs cannot prove immutability of
+         a List/Map-typed record component and flags accessors/constructors.
+         The request records additionally keep nullable lists nullable —
+         "not sent" and "empty" are different inputs to validation. -->
+    <Match>
+        <Class name="~com\.acadelys\.aia\.scoring\.api\.dto\.ScoreDtos\$.+"/>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
+
+    <!-- Runner result message record stores an immutable snapshot
+         (List.copyOf in the compact constructor); SpotBugs cannot prove
+         immutability of the List-typed component and flags the accessor. -->
+    <Match>
+        <Class name="com.acadelys.aia.execution.api.ExecutionMessages$TestSummary"/>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
+
+    <!-- Session runtime records store immutable snapshots (List.copyOf /
+         Map.copyOf in their compact constructors). As with the DTO records
+         above, SpotBugs cannot prove immutability of List/Map-typed fields
+         and flags the accessors and constructors regardless. -->
+    <Match>
+        <Or>
+            <Class name="com.acadelys.aia.session.application.SessionContentAssembler$ResolvedQuestion"/>
+            <Class name="com.acadelys.aia.session.application.SessionRuntimeService$SessionInspection"/>
+        </Or>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
+
+    <!-- Job/pipeline DTO records store immutable snapshots (List.copyOf /
+         Collections.unmodifiableMap over a private copy in their compact
+         constructors). As with ApiErrorResponse.Body above, SpotBugs cannot
+         prove immutability of List/Map-typed fields and flags the record
+         accessors and constructors regardless. -->
+    <Match>
+        <Or>
+            <Class name="com.acadelys.aia.job.api.dto.CreateJobRequest"/>
+            <Class name="com.acadelys.aia.job.api.dto.UpdateJobRequest"/>
+            <Class name="com.acadelys.aia.job.api.dto.JobResponse"/>
+            <Class name="com.acadelys.aia.job.api.dto.PipelineDtos$SaveDraftRequest"/>
+            <Class name="com.acadelys.aia.job.api.dto.PipelineDtos$StepInput"/>
+            <Class name="com.acadelys.aia.job.api.dto.PipelineDtos$StepView"/>
+            <Class name="com.acadelys.aia.job.api.dto.PipelineDtos$TemplateStepView"/>
+            <Class name="com.acadelys.aia.job.api.dto.PipelineDtos$PipelineResponse"/>
+            <Class name="com.acadelys.aia.job.api.dto.PipelineDtos$VersionDetail"/>
+        </Or>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
+
+    <!-- JwtService intentionally fails fast in the constructor when the
+         configured signing secret is too weak: the application must refuse
+         to start. The class holds no sensitive half-initialized state a
+         finalizer attack could exploit (the key is rejected, not stored). -->
+    <Match>
+        <Class name="com.acadelys.aia.identity.infrastructure.JwtService"/>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+
+</FindBugsFilter>

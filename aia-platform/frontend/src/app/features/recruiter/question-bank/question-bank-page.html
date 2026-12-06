@@ -1,0 +1,204 @@
+<div class="rc-page">
+  <header class="rc-page__header">
+    <div>
+      <h1 class="rc-page__title">Question Bank</h1>
+      <p class="rc-page__subtitle">
+        Versioned assessment content — reusable across interview pipelines.
+      </p>
+    </div>
+    <a class="rc-btn rc-btn--primary" routerLink="/recruiter/questions/new" id="new-question">
+      New question
+    </a>
+  </header>
+
+  <div class="qb-toolbar" role="search">
+    <input
+      class="rc-input qb-toolbar__search"
+      type="search"
+      placeholder="Search by title…"
+      aria-label="Search questions by title"
+      [ngModel]="search()"
+      (ngModelChange)="onSearchInput($event)"
+    />
+    <select
+      class="rc-select"
+      aria-label="Filter by type"
+      [ngModel]="typeFilter()"
+      (ngModelChange)="typeFilter.set($event); onFilterChange()"
+    >
+      <option value="">All types</option>
+      @for (type of types; track type) {
+        <option [value]="type">{{ typeLabels[type] }}</option>
+      }
+    </select>
+    <select
+      class="rc-select"
+      aria-label="Filter by difficulty"
+      [ngModel]="difficultyFilter()"
+      (ngModelChange)="difficultyFilter.set($event); onFilterChange()"
+    >
+      <option value="">Any difficulty</option>
+      <option value="1">Beginner</option>
+      <option value="2">Intermediate</option>
+      <option value="3">Advanced</option>
+      <option value="4">Expert</option>
+    </select>
+    <select
+      class="rc-select"
+      aria-label="Filter by skill"
+      [ngModel]="skillFilter()"
+      (ngModelChange)="skillFilter.set($event); onFilterChange()"
+    >
+      <option value="">All skills</option>
+      @for (skill of skills(); track skill.id) {
+        <option [value]="skill.id">{{ skill.name }}</option>
+      }
+    </select>
+    <select
+      class="rc-select"
+      aria-label="Filter by status"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event); onFilterChange()"
+    >
+      <option value="">Active &amp; drafts</option>
+      <option value="DRAFT">Draft</option>
+      <option value="ACTIVE">Published</option>
+      <option value="ARCHIVED">Archived</option>
+    </select>
+    <input
+      class="rc-input qb-toolbar__tag"
+      type="text"
+      placeholder="Tag…"
+      aria-label="Filter by tag"
+      [ngModel]="tagFilter()"
+      (ngModelChange)="tagFilter.set($event)"
+      (keydown.enter)="onFilterChange()"
+      (blur)="onFilterChange()"
+    />
+    @if (hasFilters()) {
+      <button type="button" class="rc-btn rc-btn--ghost" (click)="clearFilters()">Clear</button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="rc-panel qb-loading" aria-label="Loading questions">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <span class="rc-skeleton"></span>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="rc-panel rc-empty" role="alert">
+      <h3>Something went wrong</h3>
+      <p>{{ error() }}</p>
+      <button type="button" class="rc-btn" (click)="load()">Try again</button>
+    </div>
+  } @else if (page() && page()!.items.length === 0) {
+    <div class="rc-panel rc-empty">
+      @if (hasFilters()) {
+        <h3>No matching questions</h3>
+        <p>No question matches the current search and filters.</p>
+        <button type="button" class="rc-btn" (click)="clearFilters()">Clear filters</button>
+      } @else {
+        <h3>Your question bank is empty</h3>
+        <p>
+          Create your first question — QCM, short answer, coding, debugging or system design.
+          Published questions become available to interview pipelines.
+        </p>
+        <a class="rc-btn rc-btn--primary" routerLink="/recruiter/questions/new">Create a question</a>
+      }
+    </div>
+  } @else if (page()) {
+    <div class="rc-panel">
+      <table class="rc-table" aria-label="Questions">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Type</th>
+            <th>Difficulty</th>
+            <th>Skills</th>
+            <th>Status</th>
+            <th>Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (question of page()!.items; track question.id) {
+            <tr (click)="open(question)" (keydown.enter)="open(question)" tabindex="0">
+              <td>
+                <span class="qb-title">{{ question.title || 'Untitled draft' }}</span>
+                @if (question.tags.length > 0) {
+                  <span class="rc-tags qb-row-tags">
+                    @for (tag of question.tags; track tag) {
+                      <span class="rc-tag">{{ tag }}</span>
+                    }
+                  </span>
+                }
+              </td>
+              <td>{{ typeLabels[question.type] }}</td>
+              <td>
+                @if (question.difficulty !== null) {
+                  <span class="qb-difficulty" [attr.data-level]="question.difficulty">
+                    {{ difficultyLabels[question.difficulty] }}
+                  </span>
+                } @else {
+                  <span class="rc-muted">—</span>
+                }
+              </td>
+              <td>
+                @if (question.skills.length > 0) {
+                  {{ question.skills.join(', ') }}
+                } @else {
+                  <span class="rc-muted">—</span>
+                }
+              </td>
+              <td>
+                @switch (question.lifecycle) {
+                  @case ('ACTIVE') {
+                    <span class="rc-badge rc-badge--open">
+                      v{{ question.currentVersionNo }} published
+                    </span>
+                    @if (question.draftVersionNo !== null) {
+                      <span class="rc-badge rc-badge--draft qb-badge-gap">
+                        v{{ question.draftVersionNo }} draft
+                      </span>
+                    }
+                  }
+                  @case ('DRAFT') {
+                    <span class="rc-badge rc-badge--draft">Draft</span>
+                  }
+                  @case ('ARCHIVED') {
+                    <span class="rc-badge rc-badge--archived">Archived</span>
+                  }
+                }
+              </td>
+              <td class="rc-muted">{{ (question.updatedAt ?? question.createdAt) | date: 'MMM d, y' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (page()!.totalPages > 1) {
+      <nav class="qb-pagination" aria-label="Question pages">
+        <button
+          type="button"
+          class="rc-btn rc-btn--sm"
+          [disabled]="page()!.page === 0"
+          (click)="goToPage(page()!.page - 1)"
+        >
+          Previous
+        </button>
+        <span class="rc-muted">
+          Page {{ page()!.page + 1 }} of {{ page()!.totalPages }} · {{ page()!.totalItems }} questions
+        </span>
+        <button
+          type="button"
+          class="rc-btn rc-btn--sm"
+          [disabled]="page()!.page >= page()!.totalPages - 1"
+          (click)="goToPage(page()!.page + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</div>

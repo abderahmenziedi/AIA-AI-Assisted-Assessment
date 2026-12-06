@@ -1,0 +1,202 @@
+<div class="rc-page set-page">
+  <header class="rc-page__header">
+    <div>
+      <h1 class="rc-page__title">Settings</h1>
+      <p class="rc-page__subtitle">
+        Your organization, your team and your workspace preferences.
+      </p>
+    </div>
+  </header>
+
+  <!-- ============================== Organization ============================== -->
+  <section class="rc-panel set-section" aria-labelledby="set-org">
+    <h2 class="set-section__title" id="set-org">Organization</h2>
+    @if (activeOrg(); as org) {
+      <dl class="set-facts">
+        <div>
+          <dt>Name</dt>
+          <dd>{{ org.name }}</dd>
+        </div>
+        <div>
+          <dt>Your role</dt>
+          <dd>
+            <span class="rc-badge" [class]="roleBadge(org.role)">{{ roleLabel(org.role) }}</span>
+          </dd>
+        </div>
+      </dl>
+
+      @if (canManageOrg()) {
+        <form class="set-rename" aria-label="Rename organization">
+          <label class="rc-field set-rename__field">
+            <span>Rename organization</span>
+            <input
+              type="text"
+              class="rc-input"
+              aria-label="Organization name"
+              minlength="2"
+              maxlength="120"
+              [disabled]="savingOrg()"
+              [value]="orgName()"
+              (input)="orgName.set($any($event.target).value)"
+            />
+          </label>
+          <button
+            type="button"
+            class="rc-btn rc-btn--primary"
+            [disabled]="savingOrg() || orgName().trim().length < 2 || orgName().trim() === org.name"
+            (click)="renameOrg()"
+          >
+            {{ savingOrg() ? 'Saving…' : 'Save' }}
+          </button>
+        </form>
+        @if (orgError(); as message) {
+          <div class="rc-form-error" role="alert">{{ message }}</div>
+        }
+      } @else {
+        <p class="rc-muted set-hint">
+          Only owners and admins can rename the organization.
+        </p>
+      }
+    } @else {
+      <p class="rc-muted">No active organization.</p>
+    }
+  </section>
+
+  <!-- ============================== Members ============================== -->
+  <section class="rc-panel set-section" aria-labelledby="set-members">
+    <h2 class="set-section__title" id="set-members">Members</h2>
+    <p class="set-section__subtitle rc-muted">
+      The people with access to this organization. Member management is handled by the
+      platform team for now.
+    </p>
+
+    @if (membersLoading()) {
+      <div class="set-loading" aria-label="Loading members">
+        @for (row of [1, 2, 3]; track row) {
+          <span class="rc-skeleton"></span>
+        }
+      </div>
+    } @else if (membersError(); as message) {
+      <div class="rc-empty" role="alert">
+        <h3>Members unavailable</h3>
+        <p>{{ message }}</p>
+        <button type="button" class="rc-btn" (click)="loadMembers()">Try again</button>
+      </div>
+    } @else if (members().length === 0) {
+      <div class="rc-empty">
+        <h3>No members found</h3>
+        <p>This organization has no members to display.</p>
+      </div>
+    } @else {
+      <div class="set-members-wrapper">
+        <table class="rc-table set-members" aria-label="Organization members">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (member of members(); track member.userId ?? member.email) {
+              <tr>
+                <td class="set-member-name">{{ member.fullName ?? '—' }}</td>
+                <td class="rc-muted">{{ member.email ?? '—' }}</td>
+                <td>
+                  <span class="rc-badge" [class]="roleBadge(member.role)">
+                    {{ roleLabel(member.role) }}
+                  </span>
+                </td>
+                <td>
+                  <span
+                    class="rc-badge"
+                    [class]="member.status === 'ACTIVE' ? 'rc-badge--open' : 'rc-badge--archived'"
+                  >
+                    {{ member.status === 'ACTIVE' ? 'Active' : member.status }}
+                  </span>
+                </td>
+                <td class="rc-muted">{{ member.joinedAt | date: 'MMM d, y' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- ============================== AI assistance ============================== -->
+  <section class="rc-panel set-section" aria-labelledby="set-ai">
+    <h2 class="set-section__title" id="set-ai">AI assistance</h2>
+
+    @if (aiLoading()) {
+      <div class="set-loading" aria-label="Loading AI status">
+        <span class="rc-skeleton"></span>
+      </div>
+    } @else if (aiFailed()) {
+      <div class="rc-empty" role="alert">
+        <h3>AI status unavailable</h3>
+        <p>The AI assistance status could not be loaded.</p>
+        <button type="button" class="rc-btn" (click)="loadAiStatus()">Try again</button>
+      </div>
+    } @else if (aiStatus(); as status) {
+      <div class="set-ai">
+        @if (status.enabled) {
+          <span class="rc-badge rc-badge--open">Enabled</span>
+          <span class="set-ai__model">Model: <code>{{ status.model }}</code></span>
+        } @else {
+          <span class="rc-badge rc-badge--archived">Disabled</span>
+        }
+      </div>
+      <p class="set-section__subtitle rc-muted">
+        AI assistance provides advisory summaries and review suggestions over the deterministic
+        evaluation — it never changes scores or decisions. It is configured by the platform
+        administrator through the server environment; there is no workspace toggle.
+      </p>
+    }
+  </section>
+
+  <!-- ============================== Account ============================== -->
+  <section class="rc-panel set-section" aria-labelledby="set-account">
+    <h2 class="set-section__title" id="set-account">Account</h2>
+    @if (auth.currentUser(); as user) {
+      <dl class="set-facts">
+        <div>
+          <dt>Full name</dt>
+          <dd>{{ user.fullName }}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd>{{ user.email }}</dd>
+        </div>
+      </dl>
+    }
+    <button type="button" class="rc-btn rc-btn--danger" (click)="signOut()">Sign out</button>
+  </section>
+
+  <!-- ============================== Appearance ============================== -->
+  <section class="rc-panel set-section" aria-labelledby="set-appearance">
+    <h2 class="set-section__title" id="set-appearance">Appearance</h2>
+    <p class="set-section__subtitle rc-muted">
+      Choose how AIA looks on this device. “System” follows your operating system.
+    </p>
+    <div class="set-theme" role="radiogroup" aria-label="Color theme">
+      @for (option of themeOptions; track option.value) {
+        <label
+          class="set-theme__option"
+          [class.set-theme__option--active]="theme.preference() === option.value"
+        >
+          <input
+            type="radio"
+            name="theme-preference"
+            [value]="option.value"
+            [checked]="theme.preference() === option.value"
+            (change)="theme.setPreference(option.value)"
+          />
+          <span>{{ option.label }}</span>
+        </label>
+      }
+    </div>
+  </section>
+</div>

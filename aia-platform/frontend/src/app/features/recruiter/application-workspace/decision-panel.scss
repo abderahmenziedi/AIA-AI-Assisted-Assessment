@@ -1,0 +1,127 @@
+/* Decision panel (P10): every decision has context, none is accidental. */
+
+.wsd {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wsd__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wsd__facts {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 0;
+
+  dt {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--aia-text-muted, #6b7280);
+    margin-bottom: 2px;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.wsd__current-meta {
+  margin: 0;
+  font-size: 13px;
+}
+
+.wsd__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wsd__history-toggle {
+  align-self: flex-start;
+}
+
+.wsd__empty {
+  margin: 0;
+  font-size: 13px;
+}
+
+.wsd__history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wsd__history-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.wsd__history-meta {
+  font-weight: 500;
+}
+
+.wsd__history-reason {
+  flex-basis: 100%;
+}
+
+/* Confirmation dialog */
+.wsd__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 40;
+}
+
+.wsd__dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(480px, calc(100vw - 32px));
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.28);
+}
+
+.wsd__dialog-decision {
+  margin: 0;
+}
+
+.wsd__dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wsd__dialog {
+    animation: wsd-pop 140ms ease-out;
+  }
+
+  @keyframes wsd-pop {
+    from {
+      opacity: 0;
+      transform: translate(-50%, calc(-50% + 8px));
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, -50%);
+    }
+  }
+}

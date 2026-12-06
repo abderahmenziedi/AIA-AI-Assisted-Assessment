@@ -1,0 +1,71 @@
+// Base element styles on top of the AIA tokens. Kept minimal on purpose —
+// component styling belongs to the design-system phase.
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: var(--aia-font-sans);
+  font-size: var(--aia-text-md);
+  line-height: 1.5;
+  color: var(--aia-text);
+  background: var(--aia-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--aia-font-mono);
+}
+
+a {
+  color: var(--aia-accent);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--aia-focus-ring);
+  border-radius: var(--aia-radius-sm);
+}
+
+button {
+  font-family: inherit;
+}
+
+// Motion communicates state; users who opt out lose nothing meaningful.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

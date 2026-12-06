@@ -1,0 +1,225 @@
+<div class="report">
+  @if (loading()) {
+    <div class="report__loading" aria-label="Loading evaluation report">
+      <span class="rc-skeleton" style="width: 40%; height: 28px"></span>
+      <span class="rc-skeleton" style="width: 100%; height: 90px"></span>
+      <span class="rc-skeleton" style="width: 100%; height: 160px"></span>
+    </div>
+  } @else if (error(); as message) {
+    <div class="report__error" role="alert">
+      <h1>Evaluation report unavailable</h1>
+      <p>{{ message }}</p>
+      <button type="button" class="rc-btn" (click)="load()">Try again</button>
+      <a class="rc-btn rc-btn--ghost" routerLink="/recruiter/candidates">Back to candidates</a>
+    </div>
+  } @else if (workspace(); as workspace) {
+    <div class="report__toolbar">
+      <a
+        class="rc-btn rc-btn--sm rc-btn--ghost"
+        [routerLink]="['/recruiter/applications', workspace.id]"
+      >
+        ← Back to workspace
+      </a>
+      <button type="button" class="rc-btn rc-btn--sm rc-btn--primary" (click)="print()">
+        Print / Save as PDF
+      </button>
+    </div>
+
+    <article class="report__sheet" aria-label="Evaluation report">
+      <header class="report__head">
+        <div>
+          <p class="report__kicker">Evaluation report</p>
+          <h1 class="report__name">{{ workspace.candidate.fullName }}</h1>
+          <p class="report__meta">
+            {{ workspace.candidate.email }} · {{ workspace.job.title }}
+            @if (workspace.job.seniority) {
+              · {{ workspace.job.seniority }}
+            }
+          </p>
+        </div>
+        <dl class="report__facts">
+          <div>
+            <dt>Application</dt>
+            <dd>{{ workspace.createdAt | date: 'MMM d, y' }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{{ workspace.status }}</dd>
+          </div>
+          @if (workspace.assessment?.completedAt; as completedAt) {
+            <div>
+              <dt>Assessment completed</dt>
+              <dd>{{ completedAt | date: 'MMM d, y' }}</dd>
+            </div>
+          }
+        </dl>
+      </header>
+
+      <section class="report__section" aria-labelledby="report-score">
+        <h2 id="report-score">Overall result</h2>
+        @if (score(); as score) {
+          @if (score.state !== 'NOT_STARTED' && score.totals) {
+            <div class="report__score">
+              @if (score.totals.percent !== null) {
+                <span class="report__score-value">
+                  {{ score.totals.percent | number: '1.0-2' }}<small>%</small>
+                </span>
+              } @else {
+                <span class="report__score-value report__score-value--pending">—</span>
+              }
+              <div class="report__score-meta">
+                @if (effectiveVerdict(score); as verdict) {
+                  <span class="report__verdict">{{ verdictLabels[verdict] }}</span>
+                }
+                <span class="report__state">{{ stateLabels[score.state] }}</span>
+                @if (score.override) {
+                  <span class="report__override">
+                    Verdict overridden by {{ score.override.actorName ?? 'a recruiter' }} on
+                    {{ score.override.at | date: 'MMM d, y' }} — reason: “{{ score.override.reason }}”
+                  </span>
+                }
+                @if (score.calculatedAt; as calculatedAt) {
+                  <span class="report__calculated">
+                    Calculated {{ calculatedAt | date: 'MMM d, y, HH:mm' }} UTC
+                  </span>
+                }
+              </div>
+            </div>
+          } @else {
+            <p class="report__muted">{{ stateLabels[score.state] }} — no score is available yet.</p>
+          }
+        } @else {
+          <p class="report__muted">This application has no assessment to evaluate yet.</p>
+        }
+      </section>
+
+      @if (score(); as score) {
+        @if (score.skills.length > 0) {
+          <section class="report__section" aria-labelledby="report-skills">
+            <h2 id="report-skills">Skill breakdown</h2>
+            <table class="report__table" aria-label="Skill breakdown">
+              <thead>
+                <tr>
+                  <th>Skill</th>
+                  <th>Weight</th>
+                  <th>Questions</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (skill of score.skills; track skill.slug) {
+                  <tr>
+                    <td>{{ skill.name }}</td>
+                    <td>{{ skill.weight }}</td>
+                    <td>{{ skill.questionCount }}</td>
+                    <td>
+                      {{ skill.percent !== null ? (skill.percent | number: '1.0-2') + '%' : '—' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+
+        @if (score.questions.length > 0) {
+          <section class="report__section" aria-labelledby="report-questions">
+            <h2 id="report-questions">Per-question results</h2>
+            <table class="report__table" aria-label="Per-question results">
+              <thead>
+                <tr>
+                  <th>Step</th>
+                  <th>Question</th>
+                  <th>Type</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (question of score.questions; track question.questionId) {
+                  <tr>
+                    <td>{{ question.stepTitle }}</td>
+                    <td>{{ question.title }}</td>
+                    <td>{{ question.type }}</td>
+                    <td>{{ questionScore(question) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+      }
+
+      <section class="report__section" aria-labelledby="report-decisions">
+        <h2 id="report-decisions">Decision history</h2>
+        @if (decisions().length > 0) {
+          <table class="report__table" aria-label="Decision history">
+            <thead>
+              <tr>
+                <th>Decision</th>
+                <th>Reason</th>
+                <th>By</th>
+                <th>At</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (decision of decisions(); track decision.id) {
+                <tr>
+                  <td>{{ decisionLabels[decision.decision] }}</td>
+                  <td>{{ decision.reason ?? '—' }}</td>
+                  <td>{{ decision.decidedBy ?? '—' }}</td>
+                  <td>{{ decision.createdAt | date: 'MMM d, y, HH:mm' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="report__muted">No decision has been recorded yet.</p>
+        }
+      </section>
+
+      @if (aiSummary(); as summary) {
+        <section class="report__section report__ai" aria-labelledby="report-ai">
+          <h2 id="report-ai">AI-assisted summary</h2>
+          <p class="report__ai-note">
+            Generated with AI assistance ({{ summary.provenance.model }},
+            {{ summary.provenance.generatedAt | date: 'MMM d, y, HH:mm' }}). Advisory only —
+            the scores above come from the deterministic evaluation engine.
+          </p>
+          <p>{{ summary.narrative }}</p>
+          @if (summary.strengths.length > 0) {
+            <h3>Strengths</h3>
+            <ul>
+              @for (item of summary.strengths; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          }
+          @if (summary.weaknesses.length > 0) {
+            <h3>Weaknesses</h3>
+            <ul>
+              @for (item of summary.weaknesses; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          }
+          @if (summary.attentionAreas.length > 0) {
+            <h3>Attention areas</h3>
+            <ul>
+              @for (item of summary.attentionAreas; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      <footer class="report__footer">
+        <p>
+          Advisory: this report restates the platform's deterministic evaluation and recorded
+          decisions. It supports — never replaces — the hiring team's judgment.
+        </p>
+        <p>Generated {{ generatedAt() | date: 'MMM d, y, HH:mm:ss' }} · AIA — Acadelys Interview Automator</p>
+      </footer>
+    </article>
+  }
+</div>

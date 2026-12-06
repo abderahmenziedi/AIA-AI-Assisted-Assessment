@@ -1,0 +1,135 @@
+.funnel {
+  padding: var(--aia-space-5);
+}
+
+.funnel__title {
+  margin: 0 0 var(--aia-space-4);
+  font-size: var(--aia-text-md);
+  font-weight: 600;
+}
+
+.funnel__empty {
+  margin: 0;
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-muted);
+}
+
+.funnel__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-2);
+}
+
+.funnel__row {
+  display: grid;
+  grid-template-columns: 110px 1fr 56px 110px;
+  align-items: center;
+  gap: var(--aia-space-3);
+  font-size: var(--aia-text-sm);
+}
+
+.funnel__label {
+  color: var(--aia-text-secondary);
+  font-weight: 550;
+}
+
+.funnel__track {
+  display: block;
+  height: 18px;
+  border-radius: var(--aia-radius-sm);
+  background: var(--aia-bg);
+  overflow: hidden;
+}
+
+.funnel__bar {
+  display: block;
+  height: 100%;
+  border-radius: var(--aia-radius-sm);
+  background: var(--aia-accent);
+  opacity: 0.85;
+  transition: width var(--aia-duration-normal) var(--aia-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .funnel__bar {
+    transition: none;
+  }
+}
+
+.funnel__count {
+  text-align: right;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.funnel__conversion {
+  font-variant-numeric: tabular-nums;
+  color: var(--aia-text-secondary);
+  white-space: nowrap;
+}
+
+.funnel__drop {
+  margin-left: var(--aia-space-1);
+  font-size: var(--aia-text-xs);
+  color: var(--aia-text-muted);
+}
+
+.funnel__steps-title {
+  margin: var(--aia-space-5) 0 var(--aia-space-2);
+  font-size: var(--aia-text-sm);
+  font-weight: 600;
+  color: var(--aia-text-secondary);
+}
+
+.funnel__steps {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--aia-text-sm);
+
+  th {
+    text-align: left;
+    font-size: var(--aia-text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--aia-text-muted);
+    padding: var(--aia-space-1) var(--aia-space-2);
+    border-bottom: 1px solid var(--aia-border);
+  }
+
+  td {
+    padding: var(--aia-space-2);
+    border-bottom: 1px solid var(--aia-border);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.funnel__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.funnel__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .funnel__row {
+    grid-template-columns: 90px 1fr 48px;
+  }
+
+  .funnel__conversion {
+    grid-column: 2 / span 2;
+    text-align: right;
+  }
+}

@@ -1,0 +1,508 @@
+<div class="rc-page">
+  @if (application(); as app) {
+    <a class="ev__back rc-muted" [routerLink]="['/recruiter/applications', app.id]">
+      ← {{ app.candidate.fullName }} — workspace
+    </a>
+  } @else {
+    <a class="ev__back rc-muted" routerLink="/recruiter/candidates">← Candidates</a>
+  }
+
+  @if (loading()) {
+    <div class="ev__skeletons" aria-hidden="true">
+      <span class="rc-skeleton" style="width: 40%; height: 24px"></span>
+      <span class="rc-skeleton" style="width: 100%; height: 140px"></span>
+      <span class="rc-skeleton" style="width: 100%; height: 90px"></span>
+    </div>
+  } @else if (error(); as message) {
+    <div class="rc-form-error" role="alert">
+      {{ message }}
+      <button type="button" class="rc-btn rc-btn--sm" (click)="load()">Retry</button>
+    </div>
+  } @else if (score(); as result) {
+    <header class="rc-page__header">
+      <div>
+        <h1 class="rc-page__title">Evaluation</h1>
+        @if (application(); as app) {
+          <p class="rc-page__subtitle">
+            {{ app.candidate.fullName }} · {{ app.job.title }}
+          </p>
+        }
+      </div>
+      @if (result.state !== 'NOT_STARTED') {
+        <div class="ev__header-actions">
+          <button
+            type="button"
+            class="rc-btn rc-btn--sm"
+            [disabled]="busy() !== null"
+            (click)="recalculateOpen.set(!recalculateOpen())"
+          >
+            Recalculate…
+          </button>
+          @if (!result.override && result.verdict) {
+            <button
+              type="button"
+              class="rc-btn rc-btn--sm"
+              [disabled]="busy() !== null"
+              (click)="overrideOpen.set(!overrideOpen())"
+            >
+              Override verdict…
+            </button>
+          }
+        </div>
+      }
+    </header>
+
+    @if (actionError(); as message) {
+      <div class="rc-form-error" role="alert">{{ message }}</div>
+    }
+
+    @switch (result.state) {
+      @case ('NOT_STARTED') {
+        <div class="rc-panel">
+          @if (scorable()) {
+            <div class="rc-empty">
+              <h3>Not scored yet</h3>
+              <p>
+                The assessment is finished — its evidence is frozen. Calculate the score to
+                get the deterministic, evidence-backed evaluation.
+              </p>
+              <button
+                type="button"
+                class="rc-btn rc-btn--primary"
+                [disabled]="busy() !== null"
+                (click)="calculate()"
+              >
+                {{ busy() === 'calculate' ? 'Calculating…' : 'Calculate score' }}
+              </button>
+            </div>
+          } @else {
+            <div class="rc-empty">
+              <h3>Assessment in progress</h3>
+              <p>
+                Scores are calculated on frozen evidence only. This assessment is not
+                finished yet ({{ result.sessionStatus }}).
+              </p>
+            </div>
+          }
+        </div>
+      }
+      @default {
+        <!-- Overall result -->
+        <section class="rc-panel ev__hero" aria-label="Overall score">
+          <div class="ev__hero-score">
+            @if (result.totals?.percent !== null && result.totals?.percent !== undefined) {
+              <span class="ev__hero-value">{{ result.totals?.percent | number: '1.0-2' }}<small>%</small></span>
+            } @else {
+              <span class="ev__hero-value ev__hero-value--pending">—</span>
+            }
+            <div class="ev__hero-meta">
+              @if (result.verdict; as verdict) {
+                <span class="rc-badge" [class]="verdictBadges[verdict]">
+                  {{ verdictLabels[verdict] }}
+                </span>
+              }
+              @if (result.override; as override) {
+                <span class="rc-badge rc-badge--active-version" title="Original verdict: {{ verdictLabels[override.originalVerdict] }}">
+                  Manual override → {{ verdictLabels[override.verdict] }}
+                </span>
+              }
+            </div>
+          </div>
+          <dl class="ev__hero-facts">
+            <div>
+              <dt>Points</dt>
+              <dd>{{ result.totals?.raw | number: '1.0-2' }} / {{ result.totals?.max | number: '1.0-2' }}</dd>
+            </div>
+            <div>
+              <dt>Evaluated</dt>
+              <dd>{{ result.totals?.evaluatedPercent | number: '1.0-2' }}%</dd>
+            </div>
+            @if (result.thresholds; as thresholds) {
+              <div>
+                <dt>Thresholds</dt>
+                <dd>Hire ≥ {{ thresholds.hire | number: '1.0-2' }} · Maybe ≥ {{ thresholds.maybe | number: '1.0-2' }}</dd>
+              </div>
+            }
+            <div>
+              <dt>Config</dt>
+              <dd>v{{ result.scoringConfigVersion }}</dd>
+            </div>
+            @if (result.calculatedAt; as at) {
+              <div>
+                <dt>Calculated</dt>
+                <dd>{{ at | date: 'MMM d, y, HH:mm' }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+
+        @if (result.state === 'MANUAL_REVIEW_REQUIRED') {
+          <div class="rc-notice ev__notice" role="status">
+            <strong>{{ pendingReviewCount() }} question(s) need manual review.</strong>
+            The totals below only cover what has been evaluated — score the pending
+            questions in the drill-down, then recalculate.
+          </div>
+        }
+        @if (result.state === 'FAILED') {
+          <div class="rc-form-error" role="alert">
+            The last calculation failed. Recalculate to retry on the same evidence.
+          </div>
+        }
+
+        @if (result.override; as override) {
+          <div class="rc-notice ev__notice" role="note">
+            <strong>Manual override:</strong> {{ verdictLabels[override.originalVerdict] }}
+            → {{ verdictLabels[override.verdict] }} — “{{ override.reason }}”
+            <span class="rc-muted">
+              ({{ override.actorName ?? 'Unknown' }}, {{ override.at | date: 'MMM d, y, HH:mm' }})
+            </span>
+          </div>
+        }
+
+        @if (result.penalties.length > 0) {
+          <section class="rc-panel ev__penalties" aria-label="Penalties">
+            <h2 class="ev__section-title">Penalties</h2>
+            <ul class="ev__penalty-list">
+              @for (penalty of result.penalties; track penalty.reason) {
+                <li>
+                  −{{ penalty.points | number: '1.0-2' }} pts — {{ penalty.reason }}
+                  <span class="rc-muted">({{ penalty.actorName ?? 'Unknown' }})</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <!-- Recalculate panel -->
+        @if (recalculateOpen()) {
+          <section class="rc-panel ev__form-panel" aria-label="Recalculate">
+            <h2 class="ev__section-title">Recalculate</h2>
+            <p class="rc-muted">
+              Same frozen evidence, the current scoring configuration and any saved manual
+              evaluations — creates a new immutable result. Optionally apply one explicit,
+              attributed penalty (in percent points).
+            </p>
+            <div class="ev__form-row">
+              <label class="rc-field">
+                <span>Penalty reason (optional)</span>
+                <input
+                  type="text"
+                  class="rc-input"
+                  [value]="penaltyReason()"
+                  (input)="penaltyReasonChanged($event)"
+                  placeholder="e.g. Invalid second submission"
+                />
+              </label>
+              <label class="rc-field ev__field--narrow">
+                <span>Points</span>
+                <input
+                  type="number"
+                  class="rc-input"
+                  min="0"
+                  max="100"
+                  [value]="penaltyPoints()"
+                  (input)="penaltyPointsChanged($event)"
+                />
+              </label>
+            </div>
+            <div class="ev__form-actions">
+              <button type="button" class="rc-btn rc-btn--ghost" (click)="recalculateOpen.set(false)">
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="rc-btn rc-btn--primary"
+                [disabled]="busy() !== null"
+                (click)="recalculate()"
+              >
+                {{ busy() === 'recalculate' ? 'Recalculating…' : 'Recalculate score' }}
+              </button>
+            </div>
+          </section>
+        }
+
+        <!-- Override panel -->
+        @if (overrideOpen()) {
+          <section class="rc-panel ev__form-panel" aria-label="Override verdict">
+            <h2 class="ev__section-title">Override the verdict</h2>
+            <p class="rc-muted">
+              The calculated result stays untouched and the override is always displayed as
+              such. A reason is mandatory and the operation is audited.
+            </p>
+            <div class="ev__form-row">
+              <label class="rc-field ev__field--narrow">
+                <span>New verdict</span>
+                <select class="rc-select" [value]="overrideVerdict()" (change)="overrideVerdictChanged($event)">
+                  @for (verdict of assignableVerdicts; track verdict) {
+                    <option [value]="verdict">{{ verdictLabels[verdict] }}</option>
+                  }
+                </select>
+              </label>
+              <label class="rc-field ev__field--grow">
+                <span>Reason</span>
+                <textarea
+                  class="rc-textarea"
+                  rows="2"
+                  [value]="overrideReason()"
+                  (input)="overrideReasonChanged($event)"
+                  placeholder="Why this verdict replaces the calculated one"
+                ></textarea>
+              </label>
+            </div>
+            <div class="ev__form-actions">
+              <button type="button" class="rc-btn rc-btn--ghost" (click)="overrideOpen.set(false)">
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="rc-btn rc-btn--primary"
+                [disabled]="busy() !== null"
+                (click)="submitOverride()"
+              >
+                {{ busy() === 'override' ? 'Saving…' : 'Record override' }}
+              </button>
+            </div>
+          </section>
+        }
+
+        <!-- Skill breakdown -->
+        <section class="ev__section" aria-label="Skill breakdown">
+          <h2 class="ev__section-title">Skills</h2>
+          <div class="ev__skills">
+            @for (skill of result.skills; track skill.slug) {
+              <article class="rc-panel ev__skill">
+                <div class="ev__skill-head">
+                  <span class="ev__skill-name">{{ skill.name }}</span>
+                  <span class="ev__skill-value">
+                    @if (skill.percent !== null) {
+                      {{ skill.percent | number: '1.0-2' }}%
+                    } @else {
+                      <span class="rc-muted">Pending review</span>
+                    }
+                  </span>
+                </div>
+                <div
+                  class="ev__bar"
+                  role="progressbar"
+                  [attr.aria-valuenow]="skill.percent ?? 0"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-label]="skill.name"
+                >
+                  <div class="ev__bar-fill" [style.width.%]="barWidth(skill.percent)"></div>
+                </div>
+                <p class="rc-muted ev__skill-meta">
+                  Weight {{ skill.weight | number: '1.0-2' }} · {{ skill.questionCount }}
+                  question(s)
+                  @if (skill.evaluatedPercent !== null && skill.evaluatedPercent < 100) {
+                    · {{ skill.evaluatedPercent | number: '1.0-0' }}% evaluated
+                  }
+                </p>
+              </article>
+            }
+          </div>
+        </section>
+
+        <!-- Questions + evidence drill-down -->
+        <section class="ev__section" aria-label="Question scores">
+          <h2 class="ev__section-title">Questions</h2>
+          <div class="rc-panel ev__questions">
+            @for (question of result.questions; track question.questionId) {
+              <div class="ev__question" [class.ev__question--open]="expandedQuestionId() === question.questionId">
+                <button
+                  type="button"
+                  class="ev__question-row"
+                  (click)="toggleQuestion(question.questionId)"
+                  [attr.aria-expanded]="expandedQuestionId() === question.questionId"
+                >
+                  <span class="ev__question-title">
+                    <span class="rc-tag">{{ question.type }}</span>
+                    {{ question.title }}
+                  </span>
+                  <span class="ev__question-score">
+                    @switch (question.status) {
+                      @case ('SCORED') {
+                        {{ question.rawScore | number: '1.0-2' }} / {{ question.maxScore | number: '1.0-2' }}
+                      }
+                      @case ('UNANSWERED') {
+                        <span class="rc-badge rc-badge--archived">Unanswered</span>
+                      }
+                      @case ('MANUAL_REVIEW_REQUIRED') {
+                        <span class="rc-badge rc-badge--paused">Needs review</span>
+                      }
+                    }
+                  </span>
+                </button>
+
+                @if (expandedQuestionId() === question.questionId) {
+                  @if (evidenceFor(question.questionId); as detail) {
+                    <div class="ev__evidence">
+                      <p class="rc-muted ev__evidence-method">
+                        {{ methodLabels[detail.method] }} · Step {{ detail.stepOrder }} —
+                        {{ detail.stepTitle }}
+                      </p>
+                      @if (detail.statement) {
+                        <p class="ev__statement">{{ detail.statement }}</p>
+                      }
+
+                      @if (answerPreview(detail).length > 0) {
+                        <div class="ev__answer">
+                          <h4>Candidate answer</h4>
+                          @if (isCodeAnswer(detail)) {
+                            <pre class="ev__code">{{ answerPreview(detail)[0] }}</pre>
+                          } @else {
+                            <ul>
+                              @for (line of answerPreview(detail); track line) {
+                                <li>{{ line }}</li>
+                              }
+                            </ul>
+                          }
+                        </div>
+                      }
+
+                      @if (detailEntries(detail).length > 0) {
+                        <dl class="ev__detail">
+                          @for (entry of detailEntries(detail); track entry.key) {
+                            <div>
+                              <dt>{{ entry.key }}</dt>
+                              <dd>{{ entry.value }}</dd>
+                            </div>
+                          }
+                        </dl>
+                      }
+
+                      @for (item of detail.items; track item.summary) {
+                        <div class="ev__evidence-item">
+                          <span class="rc-tag">{{ item.type }}</span>
+                          <span>{{ item.summary }}</span>
+                          @if (item.codeRun; as run) {
+                            <span class="rc-muted">
+                              {{ run.language }} · {{ run.status }}
+                              @if (run.testsTotal !== null) {
+                                · {{ run.testsPassed }}/{{ run.testsTotal }} tests
+                              }
+                            </span>
+                          }
+                        </div>
+                      }
+
+                      @if (detail.reviewable && detail.rubric) {
+                        <div class="ev__rubric">
+                          <h4>
+                            Manual rubric evaluation
+                            @if (detail.manualEvaluation; as saved) {
+                              <span class="rc-badge rc-badge--open">
+                                Saved — {{ saved.percent | number: '1.0-2' }}%
+                              </span>
+                            }
+                          </h4>
+                          @for (criterion of detail.rubric; track criterion.id) {
+                            <div class="ev__criterion">
+                              <div class="ev__criterion-label">
+                                <span>{{ criterion.label }}</span>
+                                @if (criterion.description) {
+                                  <span class="rc-muted">{{ criterion.description }}</span>
+                                }
+                              </div>
+                              <input
+                                type="number"
+                                class="rc-input ev__criterion-score"
+                                min="0"
+                                [max]="criterion.maxScore"
+                                [value]="criterionDraft(question.questionId, criterion.id).score"
+                                (input)="onCriterionScore(question.questionId, criterion.id, $event)"
+                                [attr.aria-label]="criterion.label + ' score (0–' + criterion.maxScore + ')'"
+                              />
+                              <span class="rc-muted">/ {{ criterion.maxScore }}</span>
+                              <input
+                                type="text"
+                                class="rc-input ev__criterion-note"
+                                placeholder="Note (optional)"
+                                [value]="criterionDraft(question.questionId, criterion.id).note"
+                                (input)="onCriterionNote(question.questionId, criterion.id, $event)"
+                                [attr.aria-label]="criterion.label + ' note'"
+                              />
+                            </div>
+                          }
+                          <textarea
+                            class="rc-textarea"
+                            rows="2"
+                            placeholder="Overall note (optional)"
+                            [value]="overallNoteFor(question.questionId)"
+                            (input)="onOverallNote(question.questionId, $event)"
+                            aria-label="Overall note"
+                          ></textarea>
+                          <div class="ev__form-actions">
+                            <button
+                              type="button"
+                              class="rc-btn rc-btn--primary rc-btn--sm"
+                              [disabled]="!rubricComplete(detail) || busy() !== null"
+                              (click)="submitRubric(detail)"
+                            >
+                              {{ busy() === 'rubric' ? 'Saving…' : 'Save evaluation' }}
+                            </button>
+                            <span class="rc-muted">
+                              Takes effect on the next recalculation.
+                            </span>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <div class="ev__evidence rc-muted">Loading evidence…</div>
+                  }
+                }
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- History -->
+        @if (result.history.length > 1) {
+          <section class="ev__section" aria-label="Score history">
+            <h2 class="ev__section-title">History</h2>
+            <div class="rc-panel">
+              <table class="rc-table">
+                <thead>
+                  <tr>
+                    <th>Version</th>
+                    <th>Status</th>
+                    <th>Verdict</th>
+                    <th>Total</th>
+                    <th>Calculated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of result.history; track entry.resultId) {
+                    <tr [class.ev__history-current]="entry.current">
+                      <td>
+                        Config v{{ entry.configVersion }}
+                        @if (entry.current) {
+                          <span class="rc-badge rc-badge--active-version">Current</span>
+                        }
+                      </td>
+                      <td>{{ entry.status }}</td>
+                      <td>
+                        <span class="rc-badge" [class]="verdictBadges[entry.verdict]">
+                          {{ verdictLabels[entry.verdict] }}
+                        </span>
+                      </td>
+                      <td>
+                        @if (entry.totalPercent !== null) {
+                          {{ entry.totalPercent | number: '1.0-2' }}%
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td>{{ entry.createdAt | date: 'MMM d, y, HH:mm' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      }
+    }
+  }
+</div>

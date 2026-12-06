@@ -1,0 +1,108 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <span class="auth-brand"><span class="auth-brand-mark">A</span> Acadelys Interview Automator</span>
+
+    <h1 class="auth-title">Create your account</h1>
+    <p class="auth-subtitle">A personal workspace is created for you automatically.</p>
+
+    @if (serverError(); as error) {
+      <div class="auth-server-error" role="alert">{{ error }}</div>
+    }
+
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="auth-field">
+        <label for="reg-name">Full name</label>
+        <div class="auth-input-wrap">
+          <input
+            id="reg-name"
+            type="text"
+            formControlName="fullName"
+            placeholder="Ada Lovelace"
+            autocomplete="name"
+            [class.is-invalid]="form.controls.fullName.touched && form.controls.fullName.invalid"
+          />
+        </div>
+        @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+          <span class="auth-field-error">Your full name is required.</span>
+        }
+      </div>
+
+      <div class="auth-field">
+        <label for="reg-email">Email</label>
+        <div class="auth-input-wrap">
+          <input
+            id="reg-email"
+            type="email"
+            formControlName="email"
+            placeholder="you@company.com"
+            autocomplete="email"
+            [class.is-invalid]="form.controls.email.touched && form.controls.email.invalid"
+          />
+        </div>
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="auth-field-error">Enter a valid email address.</span>
+        }
+      </div>
+
+      <div class="auth-field">
+        <label for="reg-password">Password</label>
+        <div class="auth-input-wrap">
+          <input
+            id="reg-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="At least 10 characters, letters and digits"
+            autocomplete="new-password"
+            [class.is-invalid]="form.controls.password.touched && form.controls.password.invalid"
+          />
+          <button
+            type="button"
+            class="auth-toggle-password"
+            (click)="togglePassword()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          >
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="auth-field-error">Password must be at least 10 characters long.</span>
+        }
+        @for (issue of passwordErrors(); track issue) {
+          <span class="auth-field-error">{{ issue }}</span>
+        }
+      </div>
+
+      <div class="auth-field">
+        <label for="reg-confirm">Confirm password</label>
+        <div class="auth-input-wrap">
+          <input
+            id="reg-confirm"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            placeholder="Repeat your password"
+            autocomplete="new-password"
+            [class.is-invalid]="
+              form.controls.confirmPassword.touched &&
+              (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'))
+            "
+          />
+        </div>
+        @if (form.controls.confirmPassword.touched && form.hasError('passwordMismatch')) {
+          <span class="auth-field-error">Passwords do not match.</span>
+        }
+      </div>
+
+      <button class="auth-submit" type="submit" [disabled]="loading()">
+        @if (loading()) {
+          <span class="auth-spinner" aria-hidden="true"></span>Creating account…
+        } @else {
+          Create account
+        }
+      </button>
+    </form>
+
+    <p class="auth-alt">
+      Already have an account? <a routerLink="/auth/login">Sign in</a>
+    </p>
+  </div>
+</div>

@@ -1,0 +1,378 @@
+<div class="cands">
+  <header class="cands__header">
+    <div>
+      <h2 class="cands__title">Applications</h2>
+      <p class="cands__subtitle rc-muted">
+        Track candidates progressing through this hiring process.
+      </p>
+    </div>
+    <button type="button" class="rc-btn rc-btn--primary" (click)="toggleAdd()">
+      {{ addOpen() ? 'Close' : 'Add candidate' }}
+    </button>
+  </header>
+
+  @if (metrics(); as jobMetrics) {
+    <dl class="cands__metrics" aria-label="Application metrics">
+      <div class="rc-panel cands__metric">
+        <dt>Candidates</dt>
+        <dd>{{ jobMetrics.applications }}</dd>
+      </div>
+      <div class="rc-panel cands__metric">
+        <dt>Assessments done</dt>
+        <dd>{{ jobMetrics.completedAssessments }}</dd>
+      </div>
+      <div class="rc-panel cands__metric" [class.cands__metric--attention]="jobMetrics.manualReviews > 0">
+        <dt>Manual reviews</dt>
+        <dd>{{ jobMetrics.manualReviews }}</dd>
+      </div>
+      <div class="rc-panel cands__metric">
+        <dt>Average score</dt>
+        <dd>
+          @if (jobMetrics.averageScorePercent !== null) {
+            {{ jobMetrics.averageScorePercent | number: '1.0-1' }}%
+          } @else {
+            <span class="rc-muted">—</span>
+          }
+        </dd>
+      </div>
+      <div class="rc-panel cands__metric">
+        <dt>Hired</dt>
+        <dd>{{ jobMetrics.hired }}</dd>
+      </div>
+      <div class="rc-panel cands__metric">
+        <dt>Rejected</dt>
+        <dd>{{ jobMetrics.rejected }}</dd>
+      </div>
+    </dl>
+  }
+
+  @if (addOpen()) {
+    <form class="rc-panel cands__add" [formGroup]="addForm" (ngSubmit)="submitAdd()">
+      <h3 class="cands__add-title">Add candidate to this job</h3>
+      <p class="rc-muted cands__add-hint">
+        A known email reuses the existing candidate record — no duplicates are created.
+      </p>
+      @if (addError(); as message) {
+        <div class="rc-form-error" role="alert">{{ message }}</div>
+      }
+      <div class="cands__add-grid">
+        <div class="rc-field">
+          <label for="cand-full-name">Full name</label>
+          <input
+            id="cand-full-name"
+            class="rc-input"
+            type="text"
+            formControlName="fullName"
+            autocomplete="off"
+            [attr.aria-invalid]="addForm.controls.fullName.touched && addForm.controls.fullName.invalid"
+          />
+          @if (addForm.controls.fullName.touched && addForm.controls.fullName.invalid) {
+            <span class="rc-field__error">Full name is required.</span>
+          }
+        </div>
+        <div class="rc-field">
+          <label for="cand-email">Email</label>
+          <input
+            id="cand-email"
+            class="rc-input"
+            type="email"
+            formControlName="email"
+            autocomplete="off"
+            [attr.aria-invalid]="addForm.controls.email.touched && addForm.controls.email.invalid"
+          />
+          @if (addForm.controls.email.touched && addForm.controls.email.invalid) {
+            <span class="rc-field__error">A valid email is required.</span>
+          }
+        </div>
+        <div class="rc-field">
+          <label for="cand-phone">Phone <span class="rc-muted">(optional)</span></label>
+          <input id="cand-phone" class="rc-input" type="tel" formControlName="phone" autocomplete="off" />
+        </div>
+      </div>
+      <div class="cands__add-actions">
+        <button type="submit" class="rc-btn rc-btn--primary" [disabled]="adding()">
+          {{ adding() ? 'Adding…' : 'Add candidate' }}
+        </button>
+        <button type="button" class="rc-btn rc-btn--ghost" (click)="toggleAdd()">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <div class="cands__toolbar">
+    <input
+      class="rc-input cands__search"
+      type="search"
+      placeholder="Search by name or email…"
+      aria-label="Search candidates by name or email"
+      [ngModel]="search()"
+      (ngModelChange)="onSearchInput($event)"
+    />
+    <select
+      class="rc-select"
+      aria-label="Filter by application status"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="onStatusFilter($event)"
+    >
+      <option value="">All statuses</option>
+      @for (status of statusOptions; track status) {
+        <option [value]="status">{{ statusLabels[status] }}</option>
+      }
+    </select>
+    <select
+      class="rc-select"
+      aria-label="Filter by assessment status"
+      [ngModel]="assessmentFilter()"
+      (ngModelChange)="onAssessmentFilter($event)"
+    >
+      <option value="">All assessments</option>
+      @for (option of assessmentOptions; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+    <select
+      class="rc-select"
+      aria-label="Filter by decision"
+      [ngModel]="decisionFilter()"
+      (ngModelChange)="onDecisionFilter($event)"
+    >
+      <option value="">All decisions</option>
+      @for (option of decisionOptions; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+    <label class="cands__review-filter">
+      <input
+        type="checkbox"
+        [ngModel]="needsReview()"
+        (ngModelChange)="onNeedsReview($event)"
+        aria-label="Only applications needing manual review"
+      />
+      Needs review
+    </label>
+    <select
+      class="rc-select cands__sort"
+      aria-label="Sort applications"
+      [ngModel]="sortKey()"
+      (ngModelChange)="onSort($event)"
+    >
+      @for (option of sortOptions; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+  </div>
+
+  @if (error(); as message) {
+    <div class="rc-form-error" role="alert">
+      {{ message }}
+      <button type="button" class="rc-btn rc-btn--sm" (click)="load()">Retry</button>
+    </div>
+  }
+
+  <!--
+    Skeletons only before the first page arrives: reloads keep the table
+    mounted so the invitation panel (holding the one-time link) survives.
+  -->
+  <div class="rc-panel">
+    @if (loading() && !page()) {
+      <div class="cands__skeletons" aria-hidden="true">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <div class="cands__skeleton-row">
+            <span class="rc-skeleton" style="width: 30%"></span>
+            <span class="rc-skeleton" style="width: 10%"></span>
+            <span class="rc-skeleton" style="width: 12%"></span>
+            <span class="rc-skeleton" style="width: 8%"></span>
+            <span class="rc-skeleton" style="width: 12%"></span>
+            <span class="rc-skeleton" style="width: 10%"></span>
+          </div>
+        }
+      </div>
+    } @else if (isEmpty()) {
+      <div class="rc-empty">
+        @if (isFiltered()) {
+          <h3>No matching candidates</h3>
+          <p>No candidates match the current search or filters.</p>
+        } @else {
+          <h3>No candidates yet</h3>
+          <p>No candidates have entered this pipeline yet.</p>
+          <button type="button" class="rc-btn rc-btn--primary" (click)="toggleAdd()">
+            Add candidate
+          </button>
+        }
+      </div>
+    } @else {
+      <table class="rc-table" aria-label="Applications of this job">
+        <thead>
+          <tr>
+            <th>Candidate</th>
+            <th>Stage</th>
+            <th>Assessment</th>
+            <th>Score</th>
+            <th>Evaluation</th>
+            <th>Last activity</th>
+            <th>Decision</th>
+            <th><span class="cands__visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of page()?.items; track row.id) {
+            <tr
+              class="cands__row"
+              [class.cands__row--expanded]="expandedId() === row.id"
+            >
+              <td>
+                <a
+                  class="cands__name"
+                  [routerLink]="['/recruiter/applications', row.id]"
+                >
+                  {{ row.candidateName }}
+                </a>
+                <span class="cands__email rc-muted">{{ row.candidateEmail }}</span>
+              </td>
+              <td>
+                <span class="rc-badge" [class]="statusBadges[row.status]">
+                  {{ statusLabels[row.status] }}
+                </span>
+              </td>
+              <td>
+                @if (row.assessmentStatus) {
+                  {{ assessmentLabels[row.assessmentStatus] }}
+                } @else {
+                  <span class="rc-muted">—</span>
+                }
+              </td>
+              <td class="cands__score">
+                @if (row.scorePercent !== null) {
+                  <strong>{{ row.scorePercent | number: '1.0-1' }}%</strong>
+                  @if (row.verdict; as verdict) {
+                    <span class="rc-badge" [class]="verdictBadges[verdict]">
+                      {{ verdictLabels[verdict] }}
+                    </span>
+                  }
+                } @else {
+                  <span class="rc-muted">—</span>
+                }
+              </td>
+              <td>
+                @if (row.scoreState; as state) {
+                  <span class="rc-muted">{{ stateLabels[state] }}</span>
+                } @else {
+                  <span class="rc-muted">—</span>
+                }
+              </td>
+              <td class="rc-muted">
+                {{ (row.lastActivityAt ?? row.createdAt) | date: 'MMM d, y' }}
+              </td>
+              <td>
+                @if (row.decision; as decision) {
+                  <span class="rc-badge" [class]="decisionBadges[decision]">
+                    {{ decisionLabels[decision] }}
+                  </span>
+                } @else {
+                  <span class="rc-muted">—</span>
+                }
+              </td>
+              <td class="cands__row-action">
+                <button
+                  type="button"
+                  class="rc-btn rc-btn--sm"
+                  [attr.aria-expanded]="expandedId() === row.id"
+                  (click)="toggleExpanded(row.id)"
+                >
+                  {{ expandedId() === row.id ? 'Close' : 'Manage' }}
+                </button>
+              </td>
+            </tr>
+            @if (expandedId() === row.id) {
+              <tr class="cands__detail-row">
+                <td colspan="8">
+                  @if (expandedApplication(); as application) {
+                    <div class="cands__detail">
+                      <aia-invitation-panel [application]="application" (changed)="reload()" />
+                      <div class="cands__app-actions">
+                        <a
+                          class="rc-btn rc-btn--sm"
+                          [routerLink]="['/recruiter/applications', application.id]"
+                        >
+                          Open workspace
+                        </a>
+                        @if (application.status !== 'WITHDRAWN' && application.status !== 'ACCEPTED') {
+                          @if (confirmingWithdraw() === application.id) {
+                            <span class="cands__confirm">
+                              <span>
+                                Withdraw this application? Any active invitation is revoked.
+                              </span>
+                              <button
+                                type="button"
+                                class="rc-btn rc-btn--sm rc-btn--danger"
+                                [disabled]="statusBusy()"
+                                (click)="withdraw(application)"
+                              >
+                                Withdraw application
+                              </button>
+                              <button
+                                type="button"
+                                class="rc-btn rc-btn--sm rc-btn--ghost"
+                                (click)="confirmingWithdraw.set(null)"
+                              >
+                                Cancel
+                              </button>
+                            </span>
+                          } @else {
+                            <button
+                              type="button"
+                              class="rc-btn rc-btn--sm rc-btn--ghost"
+                              (click)="confirmingWithdraw.set(application.id)"
+                            >
+                              Withdraw application
+                            </button>
+                          }
+                        } @else if (application.status === 'WITHDRAWN') {
+                          <button
+                            type="button"
+                            class="rc-btn rc-btn--sm"
+                            [disabled]="statusBusy()"
+                            (click)="reopen(application)"
+                          >
+                            Reopen application
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  } @else {
+                    <span class="rc-skeleton" style="width: 100%; height: 48px" aria-hidden="true"></span>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (page(); as candidatesPage) {
+    @if (candidatesPage.totalPages > 1) {
+      <nav class="cands__pagination" aria-label="Application list pages">
+        <button
+          type="button"
+          class="rc-btn rc-btn--sm"
+          [disabled]="candidatesPage.page === 0"
+          (click)="goToPage(candidatesPage.page - 1)"
+        >
+          Previous
+        </button>
+        <span class="rc-muted">
+          Page {{ candidatesPage.page + 1 }} of {{ candidatesPage.totalPages }}
+        </span>
+        <button
+          type="button"
+          class="rc-btn rc-btn--sm"
+          [disabled]="candidatesPage.page + 1 >= candidatesPage.totalPages"
+          (click)="goToPage(candidatesPage.page + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</div>

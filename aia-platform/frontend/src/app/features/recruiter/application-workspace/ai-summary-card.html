@@ -1,0 +1,64 @@
+@if (available) {
+  <section class="rc-panel ai" aria-label="AI-assisted summary">
+    <header class="ai__header">
+      <h2 class="ws__section-title">AI-assisted summary</h2>
+      <span class="rc-badge rc-badge--draft ai__badge" title="This content is generated with AI assistance and is advisory only">
+        Generated with AI assistance
+      </span>
+      <button
+        type="button"
+        class="rc-btn rc-btn--sm ai__action"
+        [disabled]="store.busy() !== null"
+        (click)="generate()"
+      >
+        {{ store.busy() === 'ai' ? 'Generating…' : store.aiSummary() ? 'Regenerate' : 'Generate' }}
+      </button>
+    </header>
+
+    @if (store.aiSummaryError(); as message) {
+      <div class="rc-form-error ai__fallback" role="alert">{{ message }}</div>
+    }
+
+    @if (store.aiSummary(); as summary) {
+      <div class="ai__body">
+        <div class="ai__columns">
+          <div class="ai__column">
+            <h3 class="ai__heading ai__heading--strengths">Strengths</h3>
+            <ul>
+              @for (item of summary.strengths; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </div>
+          <div class="ai__column">
+            <h3 class="ai__heading ai__heading--weaknesses">Weaknesses</h3>
+            <ul>
+              @for (item of summary.weaknesses; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </div>
+          <div class="ai__column">
+            <h3 class="ai__heading ai__heading--attention">Requires attention</h3>
+            <ul>
+              @for (item of summary.attentionAreas; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+        <p class="ai__narrative">{{ summary.narrative }}</p>
+        <p class="rc-muted ai__provenance">
+          Advisory only — scores and verdicts come from the deterministic engine.
+          Model {{ summary.provenance.model }} · generated
+          {{ summary.provenance.generatedAt | date: 'short' }}.
+        </p>
+      </div>
+    } @else if (store.busy() !== 'ai' && !store.aiSummaryError()) {
+      <p class="rc-muted ai__hint">
+        Generate a structured reading aid from the deterministic results: strengths,
+        weaknesses and points of attention. Numbers are never produced by the AI.
+      </p>
+    }
+  </section>
+}

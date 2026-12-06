@@ -1,0 +1,64 @@
+# ---- Environment / secrets ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---- Node / Angular ----
+node_modules/
+frontend/dist/
+frontend/.angular/
+npm-debug.log*
+yarn-error.log*
+
+# ---- Java / Maven ----
+backend/target/
+runner/target/
+*.class
+*.jar
+!**/maven-wrapper.jar
+hs_err_pid*
+replay_pid*
+
+# ---- Test / coverage output ----
+coverage/
+*.lcov
+backend/**/surefire-reports/
+backend/**/jacoco*.exec
+
+# ---- IDE ----
+.idea/
+*.iml
+.vscode/
+!.vscode/extensions.json
+.settings/
+.project
+.classpath
+.factorypath
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---- Logs / temp ----
+logs/
+*.log
+*.tmp
+*.swp
+.tools/
+
+# ---- Local databases / data ----
+*.db
+*.sqlite
+/data/
+
+# ---- Project Report (PFE Documentation) ----
+REPORT/
+*.pdf
+*.tex
+*.aux
+*.toc
+*.lof
+*.lot

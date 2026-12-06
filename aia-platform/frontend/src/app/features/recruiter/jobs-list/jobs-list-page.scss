@@ -1,0 +1,66 @@
+.jobs__toolbar {
+  display: flex;
+  gap: var(--aia-space-3);
+  margin-bottom: var(--aia-space-4);
+}
+
+.jobs__search {
+  flex: 1;
+  max-width: 340px;
+}
+
+.jobs__archived-on {
+  color: var(--aia-accent);
+}
+
+.jobs__title {
+  display: block;
+  font-weight: 550;
+}
+
+.jobs__meta {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--aia-text-xs);
+  color: var(--aia-text-muted);
+}
+
+.jobs__sort {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+
+  &:hover {
+    color: var(--aia-text);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--aia-focus-ring);
+    border-radius: var(--aia-radius-sm);
+  }
+}
+
+.jobs__skeletons {
+  padding: var(--aia-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-4);
+}
+
+.jobs__skeleton-row {
+  display: flex;
+  gap: var(--aia-space-4);
+}
+
+.jobs__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--aia-space-3);
+  margin-top: var(--aia-space-4);
+  font-size: var(--aia-text-sm);
+}

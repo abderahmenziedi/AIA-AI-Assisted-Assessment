@@ -1,0 +1,44 @@
+.adm-page {
+  max-width: 1080px;
+}
+
+.adm-section {
+  padding: var(--aia-space-5);
+  margin-bottom: var(--aia-space-4);
+}
+
+.adm-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aia-space-3);
+  margin-bottom: var(--aia-space-2);
+}
+
+.adm-section__title {
+  margin: 0 0 var(--aia-space-2);
+  font-size: var(--aia-text-md);
+  font-weight: 600;
+}
+
+.adm-section__head .adm-section__title {
+  margin: 0;
+}
+
+.adm-section__hint {
+  margin: 0 0 var(--aia-space-4);
+  font-size: var(--aia-text-sm);
+}
+
+.adm-table-wrap {
+  overflow-x: auto;
+}
+
+.adm-nowrap {
+  white-space: nowrap;
+}
+
+.adm-entity {
+  font-size: var(--aia-text-sm);
+  font-weight: 550;
+}

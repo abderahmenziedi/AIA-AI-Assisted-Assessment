@@ -1,0 +1,69 @@
+.ai {
+  padding: var(--space-4, 1rem);
+  border-left: 3px solid var(--accent, #5b7fff);
+}
+
+.ai__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.ai__badge {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.7rem;
+}
+
+.ai__action {
+  margin-left: auto;
+}
+
+.ai__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.ai__heading {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 0.4rem;
+}
+
+.ai__heading--strengths {
+  color: var(--success, #2e9e6b);
+}
+
+.ai__heading--weaknesses {
+  color: var(--danger, #d45b5b);
+}
+
+.ai__heading--attention {
+  color: var(--warning, #c98a2b);
+}
+
+.ai__column ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.ai__narrative {
+  font-size: 0.95rem;
+  line-height: 1.55;
+  margin: 0 0 0.5rem;
+}
+
+.ai__provenance {
+  font-size: 0.75rem;
+}
+
+.ai__hint,
+.ai__fallback {
+  margin: 0;
+}

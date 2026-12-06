@@ -1,0 +1,711 @@
+// Candidate assessment runtime — focused shell, mobile-first, calm.
+
+.asmt {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--aia-font-sans);
+  color: var(--aia-text);
+  background: var(--aia-bg);
+}
+
+.asmt__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.asmt__header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--aia-space-3);
+  padding: var(--aia-space-3) var(--aia-space-4);
+  background: var(--aia-surface);
+  border-bottom: 1px solid var(--aia-border);
+}
+
+.asmt__brand {
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  color: var(--aia-accent);
+}
+
+.asmt__job {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-secondary);
+}
+
+.asmt__progress {
+  font-size: var(--aia-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.asmt__timer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aia-space-2);
+  padding: 4px 10px;
+  border: 1px solid var(--aia-border-strong);
+  border-radius: var(--aia-radius-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+
+  &--warning {
+    border-color: var(--aia-warning);
+    color: var(--aia-warning);
+  }
+
+  &--critical,
+  &--expired {
+    border-color: var(--aia-negative);
+    color: var(--aia-negative);
+  }
+
+  &--expired {
+    text-decoration: line-through;
+  }
+}
+
+.asmt__timer-note {
+  font-size: var(--aia-text-xs);
+  font-weight: 500;
+}
+
+.asmt__main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--aia-space-6) var(--aia-space-4) var(--aia-space-12);
+}
+
+.asmt__card {
+  width: 100%;
+  max-width: 640px;
+  padding: var(--aia-space-8) var(--aia-space-6);
+  background: var(--aia-surface);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-lg);
+
+  &--center {
+    text-align: center;
+  }
+}
+
+.asmt__work {
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-5);
+  padding-bottom: 72px; // room for the sticky footer
+}
+
+.asmt__skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-4);
+}
+
+.asmt__kicker {
+  margin: 0 0 var(--aia-space-2);
+  font-size: var(--aia-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--aia-accent);
+}
+
+.asmt__title {
+  margin: 0 0 var(--aia-space-3);
+  font-size: var(--aia-text-2xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.asmt__lead {
+  margin: 0 0 var(--aia-space-5);
+  color: var(--aia-text-secondary);
+  line-height: 1.55;
+}
+
+.asmt__note,
+.asmt__hint,
+.asmt__step-meta,
+.asmt__save-status,
+.asmt__footer-progress {
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-muted);
+  line-height: 1.55;
+}
+
+.asmt__note {
+  margin: var(--aia-space-4) 0 0;
+}
+
+.asmt__hint {
+  margin: 0 0 var(--aia-space-2);
+
+  &--right {
+    text-align: right;
+    margin-top: var(--aia-space-1);
+  }
+}
+
+.asmt__facts {
+  display: grid;
+  gap: var(--aia-space-3);
+  margin: 0 0 var(--aia-space-5);
+  padding: var(--aia-space-4);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-md);
+  background: var(--aia-bg);
+}
+
+.asmt__fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--aia-space-4);
+
+  dt {
+    font-size: var(--aia-text-sm);
+    color: var(--aia-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+.asmt__steps-outline {
+  margin: 0 0 var(--aia-space-4);
+  padding-left: var(--aia-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-2);
+}
+
+.asmt__step-name {
+  font-weight: 600;
+  margin-right: var(--aia-space-2);
+}
+
+.asmt__step-heading {
+  margin: 0;
+  font-size: var(--aia-text-xl);
+  font-weight: 650;
+}
+
+.asmt__question {
+  padding: var(--aia-space-6);
+  background: var(--aia-surface);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-lg);
+}
+
+.asmt__question-title {
+  margin: 0 0 var(--aia-space-2);
+  font-size: var(--aia-text-lg);
+  font-weight: 650;
+}
+
+.asmt__statement {
+  margin: 0 0 var(--aia-space-4);
+  color: var(--aia-text-secondary);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.asmt__options {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-2);
+}
+
+.asmt__option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--aia-space-3);
+  padding: var(--aia-space-3) var(--aia-space-4);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-md);
+  cursor: pointer;
+  transition:
+    border-color var(--aia-duration-fast) var(--aia-ease),
+    background-color var(--aia-duration-fast) var(--aia-ease);
+
+  &:hover {
+    border-color: var(--aia-border-strong);
+  }
+
+  &--selected {
+    border-color: var(--aia-accent);
+  }
+
+  input {
+    margin-top: 3px;
+    accent-color: var(--aia-accent);
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--aia-focus-ring);
+    }
+  }
+}
+
+.asmt__field {
+  display: block;
+}
+
+.asmt__textarea {
+  width: 100%;
+  padding: var(--aia-space-3) var(--aia-space-4);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-md);
+  background: var(--aia-surface);
+  color: var(--aia-text);
+  font-family: inherit;
+  font-size: var(--aia-text-md);
+  line-height: 1.6;
+  resize: vertical;
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--aia-accent);
+    box-shadow: var(--aia-focus-ring);
+  }
+
+  &--tall {
+    min-height: 220px;
+  }
+
+  &--code {
+    font-family: var(--aia-font-mono);
+    font-size: var(--aia-text-sm);
+    background: var(--aia-bg);
+    white-space: pre;
+    overflow-x: auto;
+  }
+}
+
+.asmt__brief {
+  margin: 0 0 var(--aia-space-4);
+
+  h3 {
+    margin: 0 0 var(--aia-space-1);
+    font-size: var(--aia-text-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--aia-text-muted);
+  }
+
+  ul,
+  p {
+    margin: 0;
+    color: var(--aia-text-secondary);
+    line-height: 1.7;
+  }
+
+  ul {
+    padding-left: var(--aia-space-5);
+  }
+}
+
+.asmt__code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--aia-space-2);
+}
+
+.asmt__code-lang {
+  font-size: var(--aia-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--aia-text-muted);
+}
+
+.asmt__code-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--aia-space-3);
+}
+
+// ---------------------------------------------------------------------
+// Code run panel (P8): status, compile output, per-test results.
+// ---------------------------------------------------------------------
+
+.asmt__run-notice {
+  margin-top: var(--aia-space-2);
+  font-size: var(--aia-text-sm);
+  color: var(--aia-warning-text, #92400e);
+}
+
+.asmt__run {
+  margin-top: var(--aia-space-3);
+  padding: var(--aia-space-4);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-md, 8px);
+  background: var(--aia-surface-subtle, var(--aia-surface));
+}
+
+.asmt__run-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--aia-space-3);
+}
+
+.asmt__run-status {
+  font-size: var(--aia-text-sm);
+  font-weight: 650;
+
+  &--pending {
+    color: var(--aia-text-muted);
+  }
+  &--pass {
+    color: var(--aia-success-text, #166534);
+  }
+  &--fail {
+    color: var(--aia-danger-text, #b91c1c);
+  }
+  &--system {
+    color: var(--aia-warning-text, #92400e);
+  }
+}
+
+.asmt__run-message {
+  margin-top: var(--aia-space-2);
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text);
+}
+
+.asmt__run-output {
+  margin-top: var(--aia-space-2);
+  padding: var(--aia-space-3);
+  max-height: 16rem;
+  overflow: auto;
+  border-radius: var(--aia-radius-sm, 6px);
+  background: var(--aia-surface-inset, rgba(0, 0, 0, 0.04));
+  font-family: var(--aia-font-mono, monospace);
+  font-size: var(--aia-text-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.asmt__run-summary {
+  margin-top: var(--aia-space-2);
+  font-size: var(--aia-text-sm);
+  font-weight: 600;
+}
+
+.asmt__run-cases {
+  margin-top: var(--aia-space-2);
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-1);
+}
+
+.asmt__run-case {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--aia-space-2);
+  font-size: var(--aia-text-sm);
+
+  &--pass .asmt__run-case-mark {
+    color: var(--aia-success-text, #166534);
+  }
+  &--fail .asmt__run-case-mark {
+    color: var(--aia-danger-text, #b91c1c);
+  }
+}
+
+.asmt__run-case-mark {
+  font-weight: 700;
+}
+
+.asmt__run-case-name {
+  font-weight: 600;
+}
+
+.asmt__run-case-msg {
+  flex-basis: 100%;
+  padding-left: var(--aia-space-5);
+  color: var(--aia-text-muted);
+  font-family: var(--aia-font-mono, monospace);
+  font-size: var(--aia-text-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.asmt__footer {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--aia-space-4);
+  padding: var(--aia-space-3) var(--aia-space-4);
+  background: var(--aia-surface);
+  border-top: 1px solid var(--aia-border);
+}
+
+.asmt__save-status {
+  flex: 1;
+  min-width: 0;
+}
+
+.asmt__save-error {
+  color: var(--aia-negative);
+}
+
+.asmt__footer-progress {
+  white-space: nowrap;
+}
+
+.asmt__link {
+  border: 0;
+  padding: 0;
+  margin-left: var(--aia-space-2);
+  background: none;
+  color: var(--aia-accent);
+  font: inherit;
+  font-size: var(--aia-text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--aia-focus-ring);
+  }
+}
+
+.asmt__cta {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--aia-accent);
+  border-radius: var(--aia-radius-md);
+  background: var(--aia-accent);
+  color: var(--aia-accent-contrast);
+  font-family: inherit;
+  font-size: var(--aia-text-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--aia-duration-fast) var(--aia-ease),
+    border-color var(--aia-duration-fast) var(--aia-ease),
+    color var(--aia-duration-fast) var(--aia-ease);
+
+  &:hover:not(:disabled) {
+    background: var(--aia-accent-hover);
+    border-color: var(--aia-accent-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--aia-focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &--inline {
+    width: auto;
+    padding: 0 var(--aia-space-6);
+  }
+
+  &--secondary {
+    background: var(--aia-surface);
+    color: var(--aia-accent);
+    max-width: 220px;
+    margin: var(--aia-space-4) auto 0;
+    display: block;
+  }
+
+  &--ghost {
+    width: auto;
+    padding: 0 var(--aia-space-4);
+    background: var(--aia-surface);
+    color: var(--aia-text-secondary);
+    border-color: var(--aia-border-strong);
+  }
+
+  &--sm {
+    height: 32px;
+    font-size: var(--aia-text-sm);
+  }
+}
+
+.asmt__confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--aia-space-4);
+  background: rgb(0 0 0 / 45%);
+}
+
+.asmt__confirm-card {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--aia-space-6);
+  background: var(--aia-surface);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-lg);
+
+  h2 {
+    margin: 0 0 var(--aia-space-2);
+    font-size: var(--aia-text-lg);
+    font-weight: 650;
+  }
+
+  p {
+    margin: 0 0 var(--aia-space-3);
+    color: var(--aia-text-secondary);
+    line-height: 1.5;
+  }
+}
+
+.asmt__confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--aia-space-3);
+  margin-top: var(--aia-space-4);
+}
+
+.asmt__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--aia-space-4);
+  border-radius: 50%;
+  border: 1px solid var(--aia-border-strong);
+  color: var(--aia-text-secondary);
+  font-size: var(--aia-text-lg);
+  font-weight: 600;
+
+  &--ok {
+    border-color: var(--aia-positive);
+    color: var(--aia-positive);
+  }
+}
+
+@media (min-width: 640px) {
+  .asmt__main {
+    padding-top: var(--aia-space-8);
+  }
+
+  .asmt__card {
+    padding: var(--aia-space-10) var(--aia-space-8);
+  }
+
+  .asmt__footer {
+    padding-inline: max(var(--aia-space-6), calc((100vw - 760px) / 2));
+  }
+}
+
+/* Candidate-safe result (P9): overall percentage + per-skill bars. */
+.asmt__result {
+  width: 100%;
+  max-width: 460px;
+  margin: var(--aia-space-4) auto 0;
+  padding: var(--aia-space-4);
+  border: 1px solid var(--aia-border);
+  border-radius: var(--aia-radius-md);
+  background: var(--aia-surface);
+  text-align: left;
+}
+
+.asmt__result-overall {
+  display: flex;
+  align-items: baseline;
+  gap: var(--aia-space-2);
+  margin-bottom: var(--aia-space-3);
+}
+
+.asmt__result-value {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--aia-accent);
+}
+
+.asmt__result-label {
+  font-size: var(--aia-text-sm);
+  color: var(--aia-text-secondary);
+}
+
+.asmt__result-skills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aia-space-2);
+
+  li {
+    display: grid;
+    grid-template-columns: 1fr 2fr auto;
+    align-items: center;
+    gap: var(--aia-space-2);
+    font-size: var(--aia-text-sm);
+  }
+}
+
+.asmt__result-skill-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asmt__result-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--aia-border);
+  overflow: hidden;
+}
+
+.asmt__result-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--aia-accent);
+}
+
+.asmt__result-skill-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}

@@ -1,0 +1,126 @@
+<div class="rc-page">
+  <header class="rc-page__header">
+    <div>
+      <h1 class="rc-page__title">Candidates</h1>
+      <p class="rc-page__subtitle">
+        Everyone with an application in your organization. Add candidates from a job's
+        Candidates tab.
+      </p>
+    </div>
+    <a routerLink="/recruiter/jobs" class="rc-btn">Go to jobs</a>
+  </header>
+
+  <div class="cdl__toolbar">
+    <input
+      class="rc-input cdl__search"
+      type="search"
+      placeholder="Search by name or email…"
+      aria-label="Search candidates by name or email"
+      [ngModel]="search()"
+      (ngModelChange)="onSearchInput($event)"
+    />
+  </div>
+
+  @if (error(); as message) {
+    <div class="rc-form-error" role="alert">
+      {{ message }}
+      <button type="button" class="rc-btn rc-btn--sm" (click)="load()">Retry</button>
+    </div>
+  }
+
+  <div class="rc-panel">
+    @if (loading()) {
+      <div class="cdl__skeletons" aria-hidden="true">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <div class="cdl__skeleton-row">
+            <span class="rc-skeleton" style="width: 30%"></span>
+            <span class="rc-skeleton" style="width: 30%"></span>
+            <span class="rc-skeleton" style="width: 10%"></span>
+            <span class="rc-skeleton" style="width: 15%"></span>
+          </div>
+        }
+      </div>
+    } @else if (isEmpty()) {
+      <div class="rc-empty">
+        @if (isFiltered()) {
+          <h3>No matching candidates</h3>
+          <p>No candidates match the current search.</p>
+        } @else {
+          <h3>No candidates yet</h3>
+          <p>
+            Candidates appear here once they are added to a job. Open a job and use "Add
+            candidate" to start a hiring process.
+          </p>
+          <a routerLink="/recruiter/jobs" class="rc-btn rc-btn--primary">Open jobs</a>
+        }
+      </div>
+    } @else {
+      <table class="rc-table" aria-label="Candidates">
+        <thead>
+          <tr>
+            <th>
+              <button type="button" class="cdl__sort" (click)="sortBy('fullName')">Name</button>
+            </th>
+            <th>
+              <button type="button" class="cdl__sort" (click)="sortBy('email')">Email</button>
+            </th>
+            <th>Applications</th>
+            <th>Last activity</th>
+            <th>
+              <button type="button" class="cdl__sort" (click)="sortBy('createdAt')">Added</button>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (candidate of page()?.items; track candidate.id) {
+            <tr
+              (click)="openCandidate(candidate)"
+              (keydown.enter)="openCandidate(candidate)"
+              tabindex="0"
+            >
+              <td>
+                <span class="cdl__name">{{ candidate.fullName }}</span>
+              </td>
+              <td class="rc-muted">{{ candidate.email }}</td>
+              <td>{{ candidate.applicationCount }}</td>
+              <td class="rc-muted">
+                @if (candidate.lastActivityAt) {
+                  {{ candidate.lastActivityAt | date: 'MMM d, y' }}
+                } @else {
+                  —
+                }
+              </td>
+              <td class="rc-muted">{{ candidate.createdAt | date: 'MMM d, y' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (page(); as candidatesPage) {
+    @if (candidatesPage.totalPages > 1) {
+      <nav class="cdl__pagination" aria-label="Candidate list pages">
+        <button
+          type="button"
+          class="rc-btn rc-btn--sm"
+          [disabled]="candidatesPage.page === 0"
+          (click)="goToPage(candidatesPage.page - 1)"
+        >
+          Previous
+        </button>
+        <span class="rc-muted">
+          Page {{ candidatesPage.page + 1 }} of {{ candidatesPage.totalPages }}
+        </span>
+        <button
+          type="button"
+          class="rc-btn rc-btn--sm"
+          [disabled]="candidatesPage.page + 1 >= candidatesPage.totalPages"
+          (click)="goToPage(candidatesPage.page + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</div>
